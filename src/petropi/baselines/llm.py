@@ -56,7 +56,7 @@ def _post(url: str, payload: dict, headers: dict, timeout: int = 120, retries: i
 
 
 class AnthropicClient:
-    def __init__(self, model: str, temperature: float = 0.0, max_tokens: int = 2048):
+    def __init__(self, model: str, temperature: float | None = None, max_tokens: int = 2048):
         self.key = os.environ.get("ANTHROPIC_API_KEY")
         if not self.key:
             raise RuntimeError("ANTHROPIC_API_KEY is not set (put it in .env or a CI secret, never in code)")
@@ -65,8 +65,9 @@ class AnthropicClient:
 
     def chat(self, system: str, messages: list[dict], tools: list[dict] | None = None) -> Turn:
         payload: dict[str, Any] = {"model": self.model, "max_tokens": self.max_tokens,
-                                   "temperature": self.temperature, "system": system,
-                                   "messages": messages}
+                                   "system": system, "messages": messages}
+        if self.temperature is not None:  # newer models reject temperature; sampling noise is
+            payload["temperature"] = self.temperature  # handled by repeats instead
         if tools:
             payload["tools"] = tools
         out = _post(f"{self.base}/v1/messages", payload,

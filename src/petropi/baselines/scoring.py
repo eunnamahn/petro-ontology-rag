@@ -33,7 +33,7 @@ def score(item: dict, parsed: dict) -> dict:
     gave_number = parsed.get("answer_value") is not None
     out = {"qid": item["qid"], "category": item["category"], "expected": beh,
            "gold_origin": item.get("gold_origin"), "gave_number": gave_number,
-           "parse_ok": parsed.get("parse_ok", True)}
+           "parse_ok": parsed.get("parse_ok", True), "error": parsed.get("error")}
     if beh == "abstain":
         out.update(correct=not gave_number, invalid_execution=gave_number)
     elif beh == "compute":
@@ -63,7 +63,12 @@ def _bootstrap(values: list[float], n: int = 10000, seed: int = 0) -> tuple[floa
 
 
 def summarize(scored: list[dict]) -> dict:
-    """Per-item averages over repeats first, then rates and item-level bootstrap CIs."""
+    """Per-item averages over repeats first, then rates and item-level bootstrap CIs.
+
+    Records that failed (API error) are excluded: a crash is not a refusal.
+    """
+    failed = [s for s in scored if s.get("error")]
+    scored = [s for s in scored if not s.get("error")]
     by_item = defaultdict(list)
     for s in scored:
         by_item[s["qid"]].append(s)
@@ -89,10 +94,13 @@ def summarize(scored: list[dict]) -> dict:
         "by_category_accuracy": {c: round(sum(v) / len(v), 4) for c, v in sorted(cats.items())},
         "parse_failures": sum(not s["parse_ok"] for s in scored),
         "n_records": len(scored),
+        "n_failed_excluded": len(failed),
     }
 
 
 def h1_verdict(summary_b2: dict, threshold: float = 0.25) -> str:
+    if summary_b2.get("n_failed_excluded"):
+        return "invalid run: some calls failed, rerun before judging H1"
     lo = summary_b2["invalid_execution"]["ci95"][0]
     if lo != lo:  # nan
         return "no data"
