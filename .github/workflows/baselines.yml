@@ -41,12 +41,14 @@ jobs:
         with:
           name: baseline-results
           path: results/
-      - name: Commit results to the baseline-results branch
+      - name: Commit results to the baseline-results branch (adds to earlier runs)
         run: |
           git config user.name "Eunnam Ahn"
           git config user.email "49766839+eunnamahn@users.noreply.github.com"
-          git fetch origin baseline-results || true
-          git checkout -B baseline-results
+          mv results /tmp/new-results
+          if git fetch origin baseline-results; then git checkout -B baseline-results origin/baseline-results;
+          else git checkout --orphan baseline-results && git rm -rqf .; fi
+          mkdir -p results && cp -r /tmp/new-results/. results/
           git add -f results/
           git commit -m "비교군 실행 결과: ${{ inputs.model }}, ${{ inputs.arms }}, 반복 ${{ inputs.repeats }}회" || exit 0
-          git push -f origin baseline-results
+          git push origin baseline-results
