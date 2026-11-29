@@ -12,9 +12,9 @@ from collections.abc import Callable
 REGISTRY: dict[str, Callable[..., float]] = {}
 
 # Field-unit constant for radial Darcy flow: 2*pi*k*h/mu with k[md], h[ft], mu[cp] -> bbl/day/psi.
-# Exact value is 0.0070819; textbooks round to 0.00708. We use the textbook value so benchmark
-# answers match the cited sources.
-C_FIELD = 0.00708
+# Economides, Hill & Ehlig-Economides (1994) write it as 1/141.2 (Eqs. 2-15, 2-19, 2-30), which is
+# 0.0070822; the exact unit conversion gives 0.0070819. We follow the cited source.
+C_FIELD = 1 / 141.2
 
 
 def register(key: str) -> Callable[[Callable[..., float]], Callable[..., float]]:
@@ -50,6 +50,13 @@ def pi_radial_pss_avg(k: float, h: float, mu: float, Bo: float, re: float, rw: f
                       S: float) -> float:
     """Pseudo-steady-state radial PI referenced to average reservoir pressure (-3/4 term)."""
     return _radial_pi(k, h, mu, Bo, re, rw, S, -0.75)
+
+
+@register("pi_radial_pss_bnd")
+def pi_radial_pss_bnd(k: float, h: float, mu: float, Bo: float, re: float, rw: float,
+                      S: float) -> float:
+    """Pseudo-steady-state radial PI referenced to outer-boundary pressure pe (-1/2 term, Eq. 2-25)."""
+    return _radial_pi(k, h, mu, Bo, re, rw, S, -0.5)
 
 
 @register("pi_from_test")

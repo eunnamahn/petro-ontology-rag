@@ -15,9 +15,9 @@ W = dict(k=50, h=30, mu=1.2, Bo=1.25, re=1000, rw=0.354, S=2)
 
 
 def test_pi_radial_ss_hand_calculation():
-    expected = 0.00708 * 50 * 30 / (1.2 * 1.25 * (math.log(1000 / 0.354) + 2))
+    expected = 50 * 30 / (141.2 * 1.2 * 1.25 * (math.log(1000 / 0.354) + 2))
     assert pi_radial_ss(**W) == pytest.approx(expected)
-    assert pi_radial_ss(**W) == pytest.approx(0.7118, abs=1e-4)
+    assert pi_radial_ss(**W) == pytest.approx(0.7120, abs=1e-4)
 
 
 def test_formulation_variants_differ_as_documented():
@@ -33,4 +33,4 @@ def test_rate_and_test_pi_are_inverse():
 
 def test_registry_is_allow_list():
     assert set(REGISTRY) == {"pi_radial_ss", "pi_radial_ss_avg", "pi_radial_pss_avg",
-                             "pi_from_test", "rate_from_pi"}
+                             "pi_radial_pss_bnd", "pi_from_test", "rate_from_pi"}
