@@ -34,9 +34,15 @@ petro:SRC_EHE1994_EQ2_30 a petro:Source ;
     dcterms:isPartOf petro:SRC_EHE1994 ; petro:equationNumber "2-30" ; petro:page 23 ;
     petro:verificationStatus "verified" .
 
-petro:SRC_SS_AVG_UNVERIFIED a petro:Source ;
-    rdfs:label "Steady-state PI referenced to average pressure (-1/2): standard result, not in EHE 1994; to be checked against Ahmed (2019) Reservoir Engineering Handbook, 5th ed."@en ;
-    petro:verificationStatus "unverified" .
+petro:SRC_AHMED2010 a petro:Source ;
+    rdfs:label "Ahmed, T. (2010). Reservoir Engineering Handbook, 4th ed. Gulf Professional Publishing (Elsevier)."@en ;
+    petro:verificationStatus "verified" .
+
+petro:SRC_AHMED2010_EQ6_31 a petro:Source ;
+    rdfs:label "Ahmed 2010, Ch. 6, Eqs. (6-30)-(6-31), pp. 358-359 (after Craft and Hawkins 1959)"@en ;
+    dcterms:isPartOf petro:SRC_AHMED2010 ; petro:equationNumber "6-31" ; petro:page 359 ;
+    rdfs:comment "Average pressure sits at about 0.61 re in steady state; ln(0.61 re/rw) = ln(re/rw) - 0.5."@en ;
+    petro:verificationStatus "verified" .
 
 ### Variables ---------------------------------------------------------------
 
@@ -127,7 +133,8 @@ petro:EQ_PI_RADIAL_SS_AVG a petro:Equation, owl:NamedIndividual ;
     petro:hasOutputVariable petro:J ;
     petro:requiresSituation petro:SteadyStateFlow, petro:SinglePhaseOil, petro:RadialGeometry, petro:AveragePressure ;
     petro:implementedBy "pi_radial_ss_avg" ;
-    prov:wasDerivedFrom petro:SRC_SS_AVG_UNVERIFIED .
+    rdfs:comment "Eqs. (6-30)-(6-31) are written without skin and with 0.00708 (= 1/141.2); skin enters additively as in the other radial forms."@en ;
+    prov:wasDerivedFrom petro:SRC_AHMED2010_EQ6_31 .
 
 petro:EQ_PI_RADIAL_PSS_BND a petro:Equation, owl:NamedIndividual ;
     rdfs:label "PI, pseudo-steady-state radial, outer-boundary pressure"@en, "PI, 의사정상상태 방사형, 경계압력 기준"@ko ;

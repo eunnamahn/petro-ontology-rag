@@ -72,4 +72,4 @@ make bench         # regenerate the draft benchmark
 
 - Wells in the benchmark are synthetic textbook-style values, not Volve measurements.
 - Benchmark items are drafts (`reviewed_by: null`) until a petroleum engineer reviews them.
-- Formula cards in `cards/` cite Economides, Hill & Ehlig-Economides (1994) by equation and page; textbook examples 2-2 and 2-4 and Table 2-1 are reproduced as tests. One equation (steady state, average pressure) is not in that book and is marked unverified.
+- Formula cards in `cards/` cite Economides, Hill & Ehlig-Economides (1994) by equation and page; textbook examples 2-2 and 2-4 and Table 2-1 are reproduced as tests. The steady-state average-pressure form, absent from that book, is cited to Ahmed (2010), Eq. 6-31.
