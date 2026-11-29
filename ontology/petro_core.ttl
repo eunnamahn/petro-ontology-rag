@@ -1,0 +1,108 @@
+@prefix petro: <https://eunnamahn.github.io/petropi/ontology#> .
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:  <http://www.w3.org/2004/02/skos/core#> .
+@prefix prov:  <http://www.w3.org/ns/prov#> .
+@prefix qudt:  <http://qudt.org/schema/qudt/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+# PetroPI core ontology (Paper E).
+# Design: equations and variables are individuals; the situations an equation applies to are
+# CLASSES, made pairwise disjoint per axis, so an OWL reasoner reports a contradiction when a
+# question's situation conflicts with an equation's requirement.
+# External vocabularies (QUDT, SKOS, PROV-O) are referenced, not imported, to keep reasoning fast.
+
+<https://eunnamahn.github.io/petropi/ontology> a owl:Ontology ;
+    rdfs:label "PetroPI core ontology"@en ;
+    dcterms:description "Equations, variables, units, validity ranges and applicability situations for petroleum engineering calculations."@en ;
+    owl:versionInfo "0.1.0" .
+
+### Classes ---------------------------------------------------------------
+
+petro:Equation a owl:Class ;
+    rdfs:label "Equation"@en, "수식"@ko ;
+    skos:definition "A calculation relation with declared inputs, one output, applicability situations and a source."@en .
+
+petro:Variable a owl:Class ;
+    rdfs:label "Variable"@en, "변수"@ko ;
+    skos:definition "A physical quantity used by equations, with a canonical unit and a validity range."@en .
+
+petro:Source a owl:Class ;
+    rdfs:label "Source"@en, "출처"@ko ;
+    rdfs:subClassOf prov:Entity .
+
+petro:Situation a owl:Class ;
+    rdfs:label "Situation"@en, "적용 상황"@ko ;
+    skos:definition "A condition of the reservoir or well under which an equation may or may not be applied."@en .
+
+# Axis 1: flow regime
+petro:FlowRegime a owl:Class ; rdfs:subClassOf petro:Situation ; rdfs:label "Flow regime"@en, "유동 상태"@ko .
+petro:SteadyStateFlow a owl:Class ; rdfs:subClassOf petro:FlowRegime ;
+    rdfs:label "Steady-state flow"@en, "정상상태 유동"@ko .
+petro:PseudoSteadyStateFlow a owl:Class ; rdfs:subClassOf petro:FlowRegime ;
+    rdfs:label "Pseudo-steady-state flow"@en, "의사정상상태 유동"@ko .
+petro:TransientFlow a owl:Class ; rdfs:subClassOf petro:FlowRegime ;
+    rdfs:label "Transient flow"@en, "과도 유동"@ko .
+[] a owl:AllDisjointClasses ;
+    owl:members ( petro:SteadyStateFlow petro:PseudoSteadyStateFlow petro:TransientFlow ) .
+
+# Axis 2: phase
+petro:PhaseCondition a owl:Class ; rdfs:subClassOf petro:Situation ; rdfs:label "Phase condition"@en, "상 조건"@ko .
+petro:SinglePhaseOil a owl:Class ; rdfs:subClassOf petro:PhaseCondition ;
+    rdfs:label "Single-phase oil"@en, "단상 오일"@ko .
+petro:TwoPhaseFlow a owl:Class ; rdfs:subClassOf petro:PhaseCondition ;
+    rdfs:label "Two-phase flow"@en, "2상 유동"@ko .
+petro:GasFlow a owl:Class ; rdfs:subClassOf petro:PhaseCondition ;
+    rdfs:label "Gas flow"@en, "가스 유동"@ko .
+[] a owl:AllDisjointClasses ;
+    owl:members ( petro:SinglePhaseOil petro:TwoPhaseFlow petro:GasFlow ) .
+
+# Axis 3: geometry
+petro:FlowGeometry a owl:Class ; rdfs:subClassOf petro:Situation ; rdfs:label "Flow geometry"@en, "유동 형상"@ko .
+petro:RadialGeometry a owl:Class ; rdfs:subClassOf petro:FlowGeometry ;
+    rdfs:label "Radial flow"@en, "방사형 유동"@ko .
+petro:LinearGeometry a owl:Class ; rdfs:subClassOf petro:FlowGeometry ;
+    rdfs:label "Linear flow"@en, "선형 유동"@ko .
+petro:RadialGeometry owl:disjointWith petro:LinearGeometry .
+
+# Axis 4: pressure reference used for the drawdown
+petro:PressureReference a owl:Class ; rdfs:subClassOf petro:Situation ; rdfs:label "Pressure reference"@en, "압력 기준"@ko .
+petro:BoundaryPressure a owl:Class ; rdfs:subClassOf petro:PressureReference ;
+    rdfs:label "Boundary pressure pe"@en, "경계압력 기준"@ko .
+petro:AveragePressure a owl:Class ; rdfs:subClassOf petro:PressureReference ;
+    rdfs:label "Average reservoir pressure"@en, "평균 저류층 압력 기준"@ko .
+petro:MeasuredPressure a owl:Class ; rdfs:subClassOf petro:PressureReference ;
+    rdfs:label "Measured test pressure"@en, "측정 압력 기준"@ko .
+[] a owl:AllDisjointClasses ;
+    owl:members ( petro:BoundaryPressure petro:AveragePressure petro:MeasuredPressure ) .
+
+### Properties ------------------------------------------------------------
+
+petro:hasInputVariable a owl:ObjectProperty ;
+    rdfs:domain petro:Equation ; rdfs:range petro:Variable ; rdfs:label "has input variable"@en .
+petro:hasOutputVariable a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain petro:Equation ; rdfs:range petro:Variable ; rdfs:label "has output variable"@en .
+
+# Value is a Situation CLASS (OWL 2 punning is avoided by keeping this an annotation property).
+petro:requiresSituation a owl:AnnotationProperty ;
+    rdfs:label "requires situation"@en ;
+    skos:definition "A Situation class every use of the equation must belong to."@en .
+
+petro:implementedBy a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain petro:Equation ; rdfs:range xsd:string ;
+    rdfs:comment "Key of the allow-listed Python function in petropi.physics.equations.REGISTRY."@en .
+petro:constantCoefficient a owl:DatatypeProperty ; rdfs:domain petro:Equation ; rdfs:range xsd:decimal .
+petro:formula a owl:DatatypeProperty ; rdfs:domain petro:Equation ; rdfs:range xsd:string .
+
+petro:symbol a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain petro:Variable ; rdfs:range xsd:string .
+petro:canonicalUnitPint a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain petro:Variable ; rdfs:range xsd:string ;
+    rdfs:comment "Pint unit expression the executor computes in."@en .
+petro:minValue a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain petro:Variable ; rdfs:range xsd:decimal .
+petro:maxValue a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain petro:Variable ; rdfs:range xsd:decimal .
+
+qudt:hasQuantityKind a owl:AnnotationProperty .
+qudt:hasUnit a owl:AnnotationProperty .
+prov:wasDerivedFrom a owl:ObjectProperty .

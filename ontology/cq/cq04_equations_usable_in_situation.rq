@@ -1,0 +1,21 @@
+# CQ4. Which equations can be used when the question states a situation (e.g. petro:TransientFlow)?
+# An equation is excluded when one of its required situation classes is disjoint with the stated one.
+PREFIX petro: <https://eunnamahn.github.io/petropi/ontology#>
+PREFIX owl:   <http://www.w3.org/2002/07/owl#>
+PREFIX rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT ?eq WHERE {
+  ?eq a petro:Equation .
+  FILTER NOT EXISTS {
+    ?eq petro:requiresSituation ?req .
+    {
+      ?req owl:disjointWith ?stated .
+    } UNION {
+      ?stated owl:disjointWith ?req .
+    } UNION {
+      ?ax a owl:AllDisjointClasses ; owl:members ?list .
+      ?list rdf:rest*/rdf:first ?req .
+      ?list rdf:rest*/rdf:first ?stated .
+      FILTER (?req != ?stated)
+    }
+  }
+} ORDER BY ?eq

@@ -1,0 +1,6 @@
+# CQ9. Which equations take a given variable (by symbol) as an input?
+PREFIX petro: <https://eunnamahn.github.io/petropi/ontology#>
+SELECT ?eq WHERE {
+  ?eq a petro:Equation ; petro:hasInputVariable ?v .
+  ?v petro:symbol ?symbol .
+} ORDER BY ?eq

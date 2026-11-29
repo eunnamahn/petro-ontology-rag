@@ -1,0 +1,8 @@
+# CQ7. Where does each equation come from (provenance)?
+PREFIX petro: <https://eunnamahn.github.io/petropi/ontology#>
+PREFIX prov:  <http://www.w3.org/ns/prov#>
+PREFIX rdfs:  <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?eq ?source ?citation WHERE {
+  ?eq a petro:Equation ; prov:wasDerivedFrom ?source .
+  OPTIONAL { ?source rdfs:label ?citation }
+} ORDER BY ?eq

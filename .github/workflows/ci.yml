@@ -1,5 +1,6 @@
 name: ci
 on: [push, pull_request]
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -8,6 +9,35 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -e ".[dev]"
+      - uses: actions/setup-java@v4  # HermiT reasoner for the OWL tests
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: pip install -e ".[dev,ontology]"
       - run: ruff check src tests scripts
+      - run: python -m petropi.ontology.shacl_check  # ontology quality gates
       - run: python -m pytest -q
+
+  neo4j:
+    runs-on: ubuntu-latest
+    services:
+      neo4j:
+        image: neo4j:5.26-community
+        ports: ["7687:7687"]
+        env:
+          NEO4J_AUTH: neo4j/petropi-ci
+          NEO4J_PLUGINS: '["n10s"]'
+          NEO4J_dbms_security_procedures_unrestricted: n10s.*
+        options: >-
+          --health-cmd "cypher-shell -u neo4j -p petropi-ci 'RETURN 1' || exit 1"
+          --health-interval 5s --health-retries 40
+    env:
+      NEO4J_URI: bolt://localhost:7687
+      NEO4J_PASSWORD: petropi-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[dev,ontology]"
+      - run: python -m pytest -q -m neo4j

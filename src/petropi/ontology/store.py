@@ -1,0 +1,43 @@
+"""RDFLib graph over the ontology files, plus named competency-question queries."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+from rdflib import Graph, Literal, Namespace, URIRef
+
+ONTOLOGY_DIR = Path(__file__).resolve().parents[3] / "ontology"
+PETRO = Namespace("https://eunnamahn.github.io/petropi/ontology#")
+DEFAULT_FILES = ("petro_core.ttl", "equations_pi.ttl")
+
+
+class OntologyStore:
+    def __init__(self, files: tuple[str, ...] = DEFAULT_FILES, root: Path = ONTOLOGY_DIR) -> None:
+        self.root = root
+        self.graph = Graph()
+        self.graph.bind("petro", PETRO)
+        for f in files:
+            self.graph.parse(root / f, format="turtle")
+
+    def cq(self, name: str, **bindings: Any) -> list[dict[str, Any]]:
+        """Run ontology/cq/<name>*.rq with variables bound by keyword (str -> Literal, URIRef kept)."""
+        matches = sorted((self.root / "cq").glob(f"{name}*.rq"))
+        if len(matches) != 1:
+            raise KeyError(f"expected one CQ file for {name!r}, found {len(matches)}")
+        init = {k: v if isinstance(v, URIRef) else Literal(v) for k, v in bindings.items()}
+        rows = self.graph.query(matches[0].read_text(encoding="utf-8"), initBindings=init)
+        return [{str(k): _py(v) for k, v in row.asdict().items()} for row in rows]
+
+    def local(self, uri: URIRef | str) -> str:
+        return str(uri).split("#")[-1]
+
+
+def _py(v: Any) -> Any:
+    return v.toPython() if isinstance(v, Literal) else v
+
+
+@lru_cache(maxsize=1)
+def default_store() -> OntologyStore:
+    return OntologyStore()

@@ -6,11 +6,12 @@ requires-python = ">=3.11"
 dependencies = [
     "pint>=0.24",
     "pydantic>=2.6",
+    "rdflib>=7",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5", "mypy>=1.10"]
-ontology = ["rdflib>=7", "pyshacl>=0.26", "owlready2>=0.46"]
+ontology = ["pyshacl>=0.26", "owlready2>=0.46", "neo4j>=5.20"]
 rag = ["sentence-transformers>=3", "qdrant-client>=1.9", "langgraph>=0.2"]
 demo = ["streamlit>=1.35"]
 
@@ -24,6 +25,7 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+markers = ["slow: starts the Java OWL reasoner", "neo4j: needs a running Neo4j (NEO4J_URI)"]
 
 [tool.ruff]
 line-length = 110

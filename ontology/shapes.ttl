@@ -1,0 +1,44 @@
+@prefix petro: <https://eunnamahn.github.io/petropi/ontology#> .
+@prefix sh:    <http://www.w3.org/ns/shacl#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:  <http://www.w3.org/2004/02/skos/core#> .
+@prefix prov:  <http://www.w3.org/ns/prov#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix qudt:  <http://qudt.org/schema/qudt/> .
+
+# Ontology quality gates, run in CI. Every equation must be executable and traceable; every
+# variable must carry a unit, a quantity kind, a bilingual label and a sane validity range.
+
+petro:EquationShape a sh:NodeShape ;
+    sh:targetClass petro:Equation ;
+    sh:property [ sh:path petro:hasInputVariable ; sh:class petro:Variable ; sh:minCount 1 ;
+                  sh:message "Equation needs at least one input variable." ] ;
+    sh:property [ sh:path petro:hasOutputVariable ; sh:class petro:Variable ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:message "Equation needs exactly one output variable." ] ;
+    sh:property [ sh:path petro:implementedBy ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:message "Equation must name exactly one allow-listed implementation." ] ;
+    sh:property [ sh:path prov:wasDerivedFrom ; sh:class petro:Source ; sh:minCount 1 ;
+                  sh:message "Equation must cite a source." ] ;
+    sh:property [ sh:path petro:formula ; sh:datatype xsd:string ; sh:minCount 1 ] ;
+    sh:property [ sh:path rdfs:label ; sh:uniqueLang true ; sh:minCount 2 ] .
+
+petro:VariableShape a sh:NodeShape ;
+    sh:targetClass petro:Variable ;
+    sh:property [ sh:path petro:symbol ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path petro:canonicalUnitPint ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:message "Variable needs a canonical Pint unit." ] ;
+    sh:property [ sh:path petro:minValue ; sh:maxCount 1 ] ;
+    sh:property [ sh:path petro:maxValue ; sh:maxCount 1 ] ;
+    sh:property [ sh:path skos:prefLabel ; sh:uniqueLang true ; sh:minCount 2 ;
+                  sh:message "Variable needs one English and one Korean preferred label." ] ;
+    sh:sparql [
+        sh:message "minValue must not exceed maxValue." ;
+        sh:prefixes petro: ;
+        sh:select """
+            SELECT $this WHERE {
+                $this petro:minValue ?lo ; petro:maxValue ?hi .
+                FILTER (?lo > ?hi)
+            }""" ;
+    ] .
+
+petro: sh:declare [ sh:prefix "petro" ; sh:namespace "https://eunnamahn.github.io/petropi/ontology#"^^xsd:anyURI ] .

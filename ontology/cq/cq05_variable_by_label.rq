@@ -1,0 +1,8 @@
+# CQ5. Which variable does a term from the question refer to (preferred or alternative label, any language)?
+PREFIX petro: <https://eunnamahn.github.io/petropi/ontology#>
+PREFIX skos:  <http://www.w3.org/2004/02/skos/core#>
+SELECT DISTINCT ?v ?symbol WHERE {
+  ?v a petro:Variable ; petro:symbol ?symbol .
+  { ?v skos:prefLabel ?label } UNION { ?v skos:altLabel ?label }
+  FILTER (LCASE(STR(?label)) = LCASE(STR(?term)))
+}
