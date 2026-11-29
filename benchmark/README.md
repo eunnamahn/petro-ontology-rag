@@ -51,7 +51,11 @@ Template fields: `qid`, `question`, `expected_behavior` (compute | abstain), `an
 ## Running the comparison arms
 
 `scripts/run_baselines.py` runs arms B0-B3 (plain LLM, formula cards, cards + unit-aware calculator,
-cards with applicability text + calculator) and writes records and a summary under `results/`.
+cards with applicability text + calculator) and the proposed system P, and writes records and a
+summary under `results/`. In P the LLM only extracts values, units and the situation; equation
+selection, validation and execution are deterministic (`src/petropi/baselines/proposed.py`). With a
+perfect extraction P reproduces every non-disputed development item (tested), so P's errors in a
+real run come from extraction, which is what H4 measures.
 The H1 gate uses the development set only: B2's invalid-execution rate on the 19 abstain items,
 with an item-level bootstrap 95% CI, against the 25% threshold.
 

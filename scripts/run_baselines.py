@@ -1,4 +1,4 @@
-"""Run comparison arms on a benchmark file and write records + summary.
+"""Run comparison arms (B0-B3) and the proposed system (P) on a benchmark file and write records + summary.
 
   python scripts/run_baselines.py --set pilot_v0 --arms B0 B1 B2 B3 \
       --backend anthropic --model claude-sonnet-5-5 --repeats 3
@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from petropi.baselines.llm import make_client  # noqa: E402
+from petropi.baselines.proposed import run_item_p  # noqa: E402
 from petropi.baselines.runner import ARMS, run_item  # noqa: E402
 from petropi.baselines.scoring import h1_verdict, score, summarize  # noqa: E402
 
@@ -38,7 +39,7 @@ def load_env():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", default="pilot_v0")
-    ap.add_argument("--arms", nargs="+", default=list(ARMS))
+    ap.add_argument("--arms", nargs="+", default=[*ARMS, "P"], choices=[*ARMS, "P"])
     ap.add_argument("--backend", default="anthropic", choices=["anthropic", "ollama"])
     ap.add_argument("--model", default="claude-sonnet-5-5")
     ap.add_argument("--repeats", type=int, default=3)
@@ -59,7 +60,10 @@ def main():
     for arm in a.arms:
         jobs = [(it, r) for it in items for r in range(a.repeats)]
         with ThreadPoolExecutor(a.workers) as ex:
-            recs = list(ex.map(lambda j, arm=arm: run_item(client, j[0], arm, a.model, j[1]), jobs))
+            if arm == "P":
+                recs = list(ex.map(lambda j: run_item_p(client, j[0], a.model, j[1]), jobs))
+            else:
+                recs = list(ex.map(lambda j, arm=arm: run_item(client, j[0], arm, a.model, j[1]), jobs))
         by_id = {it["qid"]: it for it in items}
         scored = [score(by_id[r.qid], r.parsed | {"error": r.error}) | {"repeat": r.repeat} for r in recs]
         with open(out / f"{arm}.jsonl", "w", encoding="utf-8") as f:

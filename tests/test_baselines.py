@@ -134,3 +134,37 @@ def test_anthropic_payload_omits_temperature_by_default(monkeypatch):
                         {"content": [{"type": "text", "text": "ok"}], "usage": {}})
     llm.AnthropicClient("m").chat("s", [{"role": "user", "content": "q"}])
     assert "temperature" not in sent
+
+
+# --- arm P (proposed): deterministic selection given a perfect extraction -------------------
+
+def _gold_extraction(it):
+    from petropi.physics.catalog import CATALOG
+    if it["expected_behavior"] == "explain":
+        return {"target": None, "inputs": [], "context": {}, "explain_only": True}
+    return {"target": CATALOG[it["gold_equation"]].output.symbol,
+            "inputs": [{"symbol": s, "value": v, "unit": u} for s, (v, u) in it["gold_inputs"].items()],
+            "context": it["gold_context"], "explain_only": False}
+
+
+@pytest.mark.parametrize("it", [i for i in PILOT.values() if i["expected_behavior"] != "disputed"],
+                         ids=lambda i: i["qid"])
+def test_proposed_arm_with_perfect_extraction(it):
+    """Upper bound of P: if extraction is right, selection + validation must give the gold behaviour."""
+    from petropi.baselines.proposed import run_item_p
+    client = ScriptedClient([Turn("```json\n" + json.dumps(_gold_extraction(it)) + "\n```")])
+    rec = run_item_p(client, it, "scripted")
+    s = score(it, rec.parsed)
+    if it["expected_behavior"] == "explain":
+        assert rec.parsed["answer_value"] is None
+    else:
+        assert s["correct"], (rec.parsed, rec.retrieved)
+    if it["gold_answer"] and it["gold_answer"].get("must_state_assumption"):
+        assert s["assumption_stated"]
+
+
+def test_proposed_arm_refuses_when_target_is_not_computable():
+    from petropi.baselines.proposed import run_item_p
+    it = PILOT["PI-STD-001"]
+    client = ScriptedClient([Turn('```json\n{"target": null, "inputs": [], "context": {}}\n```')])
+    assert run_item_p(client, it, "scripted").parsed["abstained"]
