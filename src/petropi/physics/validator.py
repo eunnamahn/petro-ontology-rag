@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import pint
 
 from petropi.physics.units import pressure_reference, to_canonical
@@ -14,7 +16,7 @@ from petropi.schemas import (
     ValidationResult,
 )
 
-_PRESSURES = ("pe", "pwf")
+_PRESSURES = ("pe", "pwf", "Pb")
 
 
 def _physical_checks(v: dict[str, float]) -> list[Failure]:
@@ -32,7 +34,23 @@ def _physical_checks(v: dict[str, float]) -> list[Failure]:
         bad("pwf", f"pwf={v['pwf']:g} psi must be below pe={v['pe']:g} psi for production")
     if "q" in v and v["q"] < 0:
         bad("q", "rate must be non-negative")
+    if {"re", "rw", "S"} <= v.keys() and v["re"] > v["rw"] > 0 \
+            and math.log(v["re"] / v["rw"]) + v["S"] <= 0.75:
+        bad("S", f"skin {v['S']:g} makes the radial denominator ln(re/rw) - c + s non-positive")
     return out
+
+
+def _derived_phase(by_sym: dict[str, ExtractedInput]) -> str | None:
+    """A pressure below the bubble point means gas comes out of solution: two-phase flow."""
+    if "Pb" not in by_sym:
+        return None
+    try:
+        pb = to_canonical(by_sym["Pb"].value, by_sym["Pb"].unit, "psi")
+        below = [s for s in ("pwf", "pe") if s in by_sym
+                 and to_canonical(by_sym[s].value, by_sym[s].unit, "psi") < pb]
+    except (pint.DimensionalityError, pint.UndefinedUnitError):
+        return None
+    return "two_phase" if below else "single_phase_oil"
 
 
 def _assumption_checks(spec: EquationSpec, ctx: QueryContext) -> list[Failure]:
@@ -93,6 +111,13 @@ def validate(spec: EquationSpec, inputs: list[ExtractedInput],
 
     # 4. physical constraints, 5. assumptions
     failures += _physical_checks(converted)
+    derived = _derived_phase(by_sym)
+    if derived == "two_phase" and ctx.phase == "single_phase_oil":
+        failures.append(Failure(code=FailureCode.ASSUMPTION_VIOLATED, symbol="Pb",
+                                message="question states single-phase oil, but a pressure is below Pb"))
+    elif derived and ctx.phase == "unknown":
+        ctx = ctx.model_copy(update={"phase": derived})
+        log.append(f"phase derived from Pb: {derived}")
     failures += _assumption_checks(spec, ctx)
 
     return ValidationResult(eq_id=spec.eq_id, passed=not failures, failures=failures,

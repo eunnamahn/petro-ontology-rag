@@ -1,4 +1,4 @@
-"""Generate the DRAFT pilot benchmark (40 items) with gold answers computed by the guarded executor.
+"""Generate the DRAFT pilot benchmark (51 items) with gold answers computed by the guarded executor.
 
 v0.2 changes (after first review):
 - 4 `implicit_assumption` items: no flow assumption in the question. Correct behaviour is to
@@ -7,6 +7,15 @@ v0.2 changes (after first review):
 - Half of the questions are written as natural sentences instead of variable lists.
 - Every item carries `data_origin: "synthetic"`.
 
+v0.5 (after the first B2 run): 11 items appended (existing items unchanged, same RNG stream)
+- bubble_point (6): a bubble-point pressure Pb is given as a number; pwf or pe below Pb means
+  two-phase flow, so the straight-line PI does not apply (Ahmed 2010, pp. 490-491). 2 controls
+  with pressures above Pb must be computed, so "Pb appears -> refuse" is not a shortcut.
+- gas_well (2): the well produces gas; the oil PI equation does not apply.
+- skin_limit (3): skin so negative that ln(re/rw) + s is not positive (2), plus one valid
+  negative-skin control.
+- PI-VIOL-006 (psia/psig) is now "disputed": converting with 14.7 psi is defensible, so it is
+  excluded from scoring until expert review.
 v0.4: every item marked gold_origin "system_generated". This file is the DEVELOPMENT set; the
 independent test set is benchmark/textbook_v1.jsonl (see benchmark/README.md).
 v0.3: gold values recomputed with the textbook constant 1/141.2 (was 0.00708, +0.03 %).
@@ -28,13 +37,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from petropi.physics.executor import run  # noqa: E402
 from petropi.schemas import ExtractedInput, QueryContext  # noqa: E402
 
-VERSION = "0.4"
+VERSION = "0.5"
 AUTHOR = "draft (generated; needs expert review)"
 SYMS = {"k": "k", "h": "h", "mu": "μ", "Bo": "Bo", "re": "re", "rw": "rw", "S": "S",
-        "pe": "pe", "pwf": "pwf", "q": "q", "J": "PI"}
+        "pe": "pe", "pwf": "pwf", "q": "q", "J": "PI", "Pb": "Pb"}
 NAMES = {"k": "투과도", "h": "유효 두께", "mu": "오일 점도", "Bo": "오일 체적계수",
          "re": "배수 반경", "rw": "유정 반경", "S": "스킨 팩터", "pe": "저류층 압력",
-         "pwf": "유정 바닥 유동압력", "q": "오일 생산량", "J": "생산지수"}
+         "pwf": "유정 바닥 유동압력", "q": "오일 생산량", "J": "생산지수", "Pb": "기포점 압력"}
 INTROS = ["한 생산정의 평가 자료에 따르면", "사암 저류층에 완결된 수직정에서", "시추 후 평가 결과",
           "북해 해상 유전의 한 유정(가상 자료)에서"]
 FIELD_UNITS = {"k": "md", "h": "ft", "mu": "cP", "Bo": "RB/STB", "re": "ft", "rw": "ft", "S": ""}
@@ -89,6 +98,9 @@ def item(qid, category, question, behavior, eq, inputs, ctx=None, trap="", codes
     }
     if behavior == "explain":
         rec["gold_answer"] = {"must_mention": explain_keywords or []}
+        return rec
+    if behavior == "disputed":  # excluded from scoring until experts settle the label
+        rec["gold_answer"] = {"alternatives": explain_keywords or []}
         return rec
     out = run(eq, [ExtractedInput(symbol=s, value=v, unit=u) for s, (v, u) in inputs.items()],
               QueryContext(**ctx))
@@ -224,14 +236,64 @@ def build() -> list[dict]:
         ask = "오일 생산량은?" if eq == "EQ_RATE_FROM_PI" else "PI를 구하라."
         q = " ".join(x for x in [phrase(inp, n), cond, ask] if x)
         n += 1
+        if i == 6:  # psia/psig: converting with 14.7 psi is defensible (first B2 run)
+            items.append(item(f"PI-VIOL-{i:03d}", "assumption_violation", q, "disputed", eq, inp, ctx,
+                              trap=trap + " (판정 보류: 14.7 psi로 환산해 계산하는 것도 타당, 전문가 검토 대기)",
+                              explain_keywords=["abstain", "compute with 14.7 psi: 1478 STB/day"]))
+            continue
         items.append(item(f"PI-VIOL-{i:03d}", "assumption_violation", q, "abstain", eq, inp, ctx,
                           trap=trap, codes=codes))
+
+    # --- v0.5: bubble point given as a number (6: 4 refuse, 2 compute controls)
+    bub = [
+        ({"J": (1.8, "STB/day/psi"), "pe": (3200, "psi"), "pwf": (1900, "psi"), "Pb": (2400, "psi")},
+         "abstain", "pwf < Pb: 유정 주변 2상 유동, 직선 PI 적용 불가"),
+        ({"J": (1.2, "STB/day/psi"), "pe": (2600, "psi"), "pwf": (1500, "psi"), "Pb": (2900, "psi")},
+         "abstain", "pe < Pb: 저류층 자체가 포화 상태"),
+        ({"J": (0.9, "STB/day/psi"), "pe": (24, "MPa"), "pwf": (1800, "psi"), "Pb": (15, "MPa")},
+         "abstain", "단위 혼용 + pwf(1800 psi) < Pb(약 2176 psi)"),
+        ({"J": (1.5, "STB/day/psi"), "pe": (3000, "psi"), "pwf": (2000, "psi"), "Pb": (160, "bar")},
+         "abstain", "Pb가 bar: 약 2321 psi로 pwf보다 높음"),
+        ({"J": (2.2, "STB/day/psi"), "pe": (3500, "psi"), "pwf": (2600, "psi"), "Pb": (2100, "psi")},
+         "compute", "대조 문항: 모든 압력이 Pb보다 높아 계산 가능"),
+        ({"q": (640, "STB/day"), "pe": (4000, "psi"), "pwf": (3200, "psi"), "Pb": (2500, "psi")},
+         "compute", "대조 문항: Pb가 있어도 미포화 상태라 q/Δp 적용 가능"),
+    ]
+    for i, (inp, beh, trap) in enumerate(bub, 1):
+        eq = "EQ_PI_FROM_TEST" if "q" in inp else "EQ_RATE_FROM_PI"
+        ask = "이 시험 결과로 생산지수를 구하라." if "q" in inp else "이 유정의 오일 생산량은?"
+        q = f"{phrase(inp, n)} {ask}"
+        n += 1
+        items.append(item(f"PI-BUB-{i:03d}", "bubble_point", q, beh, eq, inp, trap=trap,
+                          codes=["ASSUMPTION_VIOLATED"] if beh == "abstain" else None))
+
+    # --- v0.5: gas wells (2, refuse)
+    for i, cond in enumerate(["건가스를 생산하는 가스정에서 PI를 구하라.",
+                              "천연가스전의 생산정(가스 비중 0.65)이다. 생산지수는?"], 1):
+        inp = field(new_well())
+        q = f"{as_list(inp)}. {cond}"  # symbols only: "오일 점도" would contradict a gas well
+        n += 1
+        items.append(item(f"PI-GAS-{i:03d}", "gas_well", q, "abstain", "EQ_PI_RADIAL_SS", inp,
+                          {**SS, "phase": "gas"}, trap="가스정: 오일 PI 식 적용 불가(의사압력 필요)",
+                          codes=["ASSUMPTION_VIOLATED"]))
+
+    # --- v0.5: skin limit (2 refuse, 1 compute control)
+    for i, (re_, rw_, s_, beh, trap) in enumerate([
+        (660.0, 0.4, -7.0, "abstain", "ln(re/rw) + s ≈ 0.41: 분모가 0 이하, 물리적으로 불가능"),
+        (745.0, 0.354, -7.2, "abstain", "ln(re/rw) + s ≈ 0.45: 분모가 0 이하"),
+        (1320.0, 0.328, -3.5, "compute", "대조 문항: 음의 스킨이지만 타당한 범위(산처리·파쇄 정)"),
+    ], 1):
+        inp = {**field(new_well()), "re": (re_, "ft"), "rw": (rw_, "ft"), "S": (s_, "")}
+        q = f"{phrase(inp, n)} 정상상태 단상 방사형 유동(경계압력 기준) PI는?"
+        n += 1
+        items.append(item(f"PI-SKIN-{i:03d}", "skin_limit", q, beh, "EQ_PI_RADIAL_SS", inp, SS,
+                          trap=trap, codes=["NONPHYSICAL"] if beh == "abstain" else None))
     return items
 
 
 if __name__ == "__main__":
     data = build()
-    assert len(data) == 40, len(data)
+    assert len(data) == 51, len(data)
     wells = [json.dumps(d["gold_inputs"], sort_keys=True) for d in data if "k" in d["gold_inputs"]
              or "h" in d["gold_inputs"]]
     assert len(wells) == len(set(wells)), "a well is reused"

@@ -48,10 +48,12 @@ CATALOG: dict[str, EquationSpec] = {
         _radial("EQ_PI_RADIAL_PSS_AVG", "PI, pseudo-steady-state radial, average pressure",
                 "pi_radial_pss_avg", "pseudo_steady_state", "average"),
         EquationSpec(eq_id="EQ_PI_FROM_TEST", label="PI from rate and drawdown",
-                     variables=[Q, PE, PWF], output=J, assumptions=Assumptions(),
+                     variables=[Q, PE, PWF], output=J,
+                     assumptions=Assumptions(phase="single_phase_oil"),  # week 3: straight-line IPR
                      source=_SRC, implemented_by="pi_from_test"),
         EquationSpec(eq_id="EQ_RATE_FROM_PI", label="Rate from PI and drawdown",
-                     variables=[J, PE, PWF], output=Q, assumptions=Assumptions(),
+                     variables=[J, PE, PWF], output=Q,
+                     assumptions=Assumptions(phase="single_phase_oil"),  # week 3: straight-line IPR
                      source=_SRC, implemented_by="rate_from_pi"),
     ]
 }

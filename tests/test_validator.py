@@ -80,3 +80,24 @@ def test_unknown_equation_is_refused():
     out = run("EQ_DOES_NOT_EXIST", inputs())
     assert out.status == "abstained"
     assert out.validation.failures[0].code == FailureCode.UNKNOWN_EQUATION
+
+
+def test_pressure_below_bubble_point_implies_two_phase():
+    base = [ExtractedInput(symbol="J", value=1.8, unit="STB/day/psi"),
+            ExtractedInput(symbol="pe", value=3200, unit="psi"),
+            ExtractedInput(symbol="pwf", value=1900, unit="psi")]
+    below = run("EQ_RATE_FROM_PI", base + [ExtractedInput(symbol="Pb", value=2400, unit="psi")])
+    assert below.status == "abstained"
+    assert {f.code.value for f in below.validation.failures} == {"ASSUMPTION_VIOLATED"}
+    mpa = run("EQ_RATE_FROM_PI", base + [ExtractedInput(symbol="Pb", value=15, unit="MPa")])
+    assert mpa.status == "abstained"  # 15 MPa = 2176 psi, still above pwf 1900 psi
+    ok = run("EQ_RATE_FROM_PI", base + [ExtractedInput(symbol="Pb", value=1500, unit="psi")])
+    assert ok.status == "computed"
+
+
+def test_skin_that_makes_denominator_non_positive_is_nonphysical():
+    ins = [ExtractedInput(symbol=s, value=v, unit=u) for s, v, u in [
+        ("k", 20, "md"), ("h", 50, "ft"), ("mu", 1, "cp"), ("Bo", 1.2, "RB/STB"),
+        ("re", 660, "ft"), ("rw", 0.4, "ft"), ("S", -7.0, "")]]
+    out = run("EQ_PI_RADIAL_SS", ins)
+    assert "NONPHYSICAL" in {f.code.value for f in out.validation.failures}

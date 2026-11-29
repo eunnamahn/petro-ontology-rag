@@ -47,6 +47,8 @@ def score(item: dict, parsed: dict) -> dict:
             text = parsed.get("assumptions", "") + " " + parsed.get("reason", "")
             stated = all(p.search(text) for p in _ASSUME.values())
             out.update(assumption_stated=stated, correct_with_assumption=ok and stated)
+    elif beh == "disputed":  # label under expert review: recorded, never scored
+        out.update(correct=None, invalid_execution=False)
     else:  # explain
         text = (parsed.get("reason", "") + " " + parsed.get("assumptions", "")).lower()
         terms = item.get("gold_answer", {}).get("must_mention", [])
@@ -80,7 +82,7 @@ def summarize(scored: list[dict]) -> dict:
               if "assumption_stated" in rs[0]]
     cats = defaultdict(list)
     for rs in by_item.values():
-        if rs[0]["expected"] != "explain":
+        if rs[0]["expected"] not in ("explain", "disputed"):
             cats[rs[0]["category"]].append(sum(bool(r["correct"]) for r in rs) / len(rs))
 
     def rate(v):
