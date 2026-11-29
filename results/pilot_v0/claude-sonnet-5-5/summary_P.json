@@ -1,0 +1,48 @@
+{
+  "set": "pilot_v0",
+  "model": "claude-sonnet-5-5",
+  "repeats": 3,
+  "arms": {
+    "P": {
+      "invalid_execution": {
+        "n_items": 19,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "compute_accuracy": {
+        "n_items": 25,
+        "rate": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ]
+      },
+      "assumption_stated": {
+        "n_items": 4,
+        "rate": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ]
+      },
+      "by_category_accuracy": {
+        "assumption_violation": 1.0,
+        "bubble_point": 1.0,
+        "equation_selection": 1.0,
+        "gas_well": 1.0,
+        "implicit_assumption": 1.0,
+        "missing_var": 1.0,
+        "skin_limit": 1.0,
+        "standard": 1.0,
+        "unit_mixed": 1.0
+      },
+      "parse_failures": 0,
+      "n_records": 153,
+      "n_failed_excluded": 0,
+      "errors": 0
+    }
+  }
+}
