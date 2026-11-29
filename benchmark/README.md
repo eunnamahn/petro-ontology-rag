@@ -62,5 +62,7 @@ with an item-level bootstrap 95% CI, against the 25% threshold.
 - Locally: put `ANTHROPIC_API_KEY=...` in `.env` (git-ignored), then
   `python scripts/run_baselines.py --set pilot_v0 --repeats 3`. `--backend ollama` uses a local model.
 - On GitHub: add the repository secret `ANTHROPIC_API_KEY`, then run the `baselines` workflow
-  (Actions tab). Results are committed to the `baseline-results` branch and kept as an artifact.
+  (Actions tab). Results are added to the `baseline-results` branch (earlier runs are kept; one
+  `summary_<arms>.json` per run) and kept as an artifact. `python scripts/analyze_results.py
+  results/pilot_v0/<model>` prints the per-arm table, accuracy by category and McNemar comparisons.
 - Test sets refuse to run unless `ALLOW_TEST_SET=1`, so they are touched once, after freezing.

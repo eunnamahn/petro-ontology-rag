@@ -78,7 +78,8 @@ def main():
     if "B2" in summary["arms"]:
         summary["h1"] = h1_verdict(summary["arms"]["B2"])
         print(summary["h1"])
-    (out / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    name = f"summary_{'-'.join(a.arms)}.json"  # one file per arm set, so runs add up
+    (out / name).write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     n_fail = sum(a["n_failed_excluded"] for a in summary["arms"].values())
     n_all = n_fail + sum(a["n_records"] for a in summary["arms"].values())
     if n_all and n_fail / n_all > 0.1:
