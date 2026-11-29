@@ -1,5 +1,5 @@
 # CQ3. Which equations require a given situation class (e.g. petro:SteadyStateFlow)?
-PREFIX petro: <https://eunnamahn.github.io/petropi/ontology#>
+PREFIX petro: <https://eunnamahn.github.io/petro-ontology-rag/ontology#>
 SELECT ?eq WHERE {
   ?eq a petro:Equation ; petro:requiresSituation ?situation .
 } ORDER BY ?eq

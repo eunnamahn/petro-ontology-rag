@@ -1,10 +1,10 @@
-# PetroPI-RAG (Paper E)
+# Petro-Ontology-RAG (Paper E)
 
 **Constraint-aware, ontology-grounded retrieval and execution for petroleum engineering QA.**
 
 General RAG systems retrieve the right paragraph and then let the LLM do the arithmetic. In
 engineering that fails quietly: a thickness given in metres is used as feet, a pseudo-steady-state
-question gets the steady-state formula, a missing skin factor is invented. PetroPI-RAG lets the LLM
+question gets the steady-state formula, a missing skin factor is invented. Petro-Ontology-RAG lets the LLM
 *interpret* and lets verified code *compute*. Every equation has a machine-readable "manual"
 (variables, units, validity ranges, flow assumptions, source), and a calculation runs only after
 all checks pass. Otherwise the system refuses and says why.

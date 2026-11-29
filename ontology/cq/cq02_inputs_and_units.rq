@@ -1,5 +1,5 @@
 # CQ2. What are the input variables of an equation, with their canonical units and validity ranges?
-PREFIX petro: <https://eunnamahn.github.io/petropi/ontology#>
+PREFIX petro: <https://eunnamahn.github.io/petro-ontology-rag/ontology#>
 SELECT ?symbol ?unit ?lo ?hi WHERE {
   ?eq petro:hasInputVariable ?v .
   ?v petro:symbol ?symbol ; petro:canonicalUnitPint ?unit .

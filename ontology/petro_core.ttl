@@ -1,4 +1,4 @@
-@prefix petro: <https://eunnamahn.github.io/petropi/ontology#> .
+@prefix petro: <https://eunnamahn.github.io/petro-ontology-rag/ontology#> .
 @prefix owl:   <http://www.w3.org/2002/07/owl#> .
 @prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
@@ -8,14 +8,14 @@
 @prefix qudt:  <http://qudt.org/schema/qudt/> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 
-# PetroPI core ontology (Paper E).
+# Petro-Ontology-RAG core ontology (Paper E).
 # Design: equations and variables are individuals; the situations an equation applies to are
 # CLASSES, made pairwise disjoint per axis, so an OWL reasoner reports a contradiction when a
 # question's situation conflicts with an equation's requirement.
 # External vocabularies (QUDT, SKOS, PROV-O) are referenced, not imported, to keep reasoning fast.
 
-<https://eunnamahn.github.io/petropi/ontology> a owl:Ontology ;
-    rdfs:label "PetroPI core ontology"@en ;
+<https://eunnamahn.github.io/petro-ontology-rag/ontology> a owl:Ontology ;
+    rdfs:label "Petro-Ontology-RAG core ontology"@en ;
     dcterms:description "Equations, variables, units, validity ranges and applicability situations for petroleum engineering calculations."@en ;
     owl:versionInfo "0.1.0" .
 

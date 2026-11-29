@@ -1,5 +1,5 @@
 # CQ1. Which equations compute a given output variable (default: productivity index J)?
-PREFIX petro: <https://eunnamahn.github.io/petropi/ontology#>
+PREFIX petro: <https://eunnamahn.github.io/petro-ontology-rag/ontology#>
 SELECT ?eq WHERE {
   ?eq a petro:Equation ; petro:hasOutputVariable ?out .
   ?out petro:symbol ?outSymbol .
