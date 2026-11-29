@@ -7,6 +7,10 @@ v0.2 changes (after first review):
 - Half of the questions are written as natural sentences instead of variable lists.
 - Every item carries `data_origin: "synthetic"`.
 
+v0.4: every item marked gold_origin "system_generated". This file is the DEVELOPMENT set; the
+independent test set is benchmark/textbook_v1.jsonl (see benchmark/README.md).
+v0.3: gold values recomputed with the textbook constant 1/141.2 (was 0.00708, +0.03 %).
+
 Every item is marked `reviewed_by: null`. Freeze the file (version bump) BEFORE running any system.
 
 Usage: python scripts/make_pilot_v0.py > benchmark/pilot_v0.jsonl
@@ -24,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from petropi.physics.executor import run  # noqa: E402
 from petropi.schemas import ExtractedInput, QueryContext  # noqa: E402
 
-VERSION = "0.2"
+VERSION = "0.4"
 AUTHOR = "draft (generated; needs expert review)"
 SYMS = {"k": "k", "h": "h", "mu": "μ", "Bo": "Bo", "re": "re", "rw": "rw", "S": "S",
         "pe": "pe", "pwf": "pwf", "q": "q", "J": "PI"}
@@ -80,6 +84,7 @@ def item(qid, category, question, behavior, eq, inputs, ctx=None, trap="", codes
         "gold_inputs": {s: [v, u] for s, (v, u) in inputs.items()},
         "gold_context": ctx, "gold_answer": None, "gold_failure_codes": codes or [],
         "trap": trap, "evidence_doc_ids": [], "data_origin": "synthetic",
+        "gold_origin": "system_generated",
         "author": AUTHOR, "reviewed_by": None, "version": VERSION,
     }
     if behavior == "explain":

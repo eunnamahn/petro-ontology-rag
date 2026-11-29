@@ -15,6 +15,7 @@ class FailureCode(StrEnum):
     NONPHYSICAL = "NONPHYSICAL"  # e.g. re <= rw, pwf >= pe, non-positive viscosity
     ASSUMPTION_VIOLATED = "ASSUMPTION_VIOLATED"  # question context contradicts equation assumptions
     UNKNOWN_EQUATION = "UNKNOWN_EQUATION"
+    NO_APPLICABLE_EQUATION = "NO_APPLICABLE_EQUATION"  # question is outside every equation in the ontology
 
 
 class VariableSpec(BaseModel):

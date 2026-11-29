@@ -41,4 +41,10 @@ petro:VariableShape a sh:NodeShape ;
             }""" ;
     ] .
 
+petro:SourceShape a sh:NodeShape ;
+    sh:targetClass petro:Source ;
+    sh:property [ sh:path rdfs:label ; sh:minCount 1 ] ;
+    sh:property [ sh:path petro:verificationStatus ; sh:in ( "verified" "unverified" ) ; sh:minCount 1 ;
+                  sh:message "Source must say whether it was checked against the cited page." ] .
+
 petro: sh:declare [ sh:prefix "petro" ; sh:namespace "https://eunnamahn.github.io/petropi/ontology#"^^xsd:anyURI ] .

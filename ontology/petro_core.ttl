@@ -103,6 +103,12 @@ petro:canonicalUnitPint a owl:DatatypeProperty, owl:FunctionalProperty ;
 petro:minValue a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain petro:Variable ; rdfs:range xsd:decimal .
 petro:maxValue a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain petro:Variable ; rdfs:range xsd:decimal .
 
+petro:equationNumber a owl:DatatypeProperty ; rdfs:domain petro:Source ; rdfs:range xsd:string .
+petro:page a owl:DatatypeProperty ; rdfs:domain petro:Source ; rdfs:range xsd:integer .
+petro:verificationStatus a owl:DatatypeProperty ; rdfs:domain petro:Source ; rdfs:range xsd:string ;
+    rdfs:comment "verified = checked against the cited page; unverified = awaiting a source check."@en .
+dcterms:isPartOf a owl:AnnotationProperty .
+
 qudt:hasQuantityKind a owl:AnnotationProperty .
 qudt:hasUnit a owl:AnnotationProperty .
 prov:wasDerivedFrom a owl:ObjectProperty .

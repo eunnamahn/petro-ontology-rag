@@ -20,7 +20,7 @@ def eqs(rows):
 
 def test_generated_catalog_matches_handwritten_oracle(store):
     gen = load_equations(store)
-    assert set(gen) == set(ORACLE)
+    assert set(gen) >= set(ORACLE)  # week 2 adds EQ_PI_RADIAL_PSS_BND from the textbook
     for eq_id, o in ORACLE.items():
         g = gen[eq_id]
         assert g.implemented_by == o.implemented_by
@@ -44,7 +44,8 @@ def test_shacl_catches_a_broken_equation():
 
 def test_cq01_equations_for_output(store):
     assert eqs(store.cq("cq01", outSymbol="J")) == [
-        "EQ_PI_FROM_TEST", "EQ_PI_RADIAL_PSS_AVG", "EQ_PI_RADIAL_SS", "EQ_PI_RADIAL_SS_AVG"]
+        "EQ_PI_FROM_TEST", "EQ_PI_RADIAL_PSS_AVG", "EQ_PI_RADIAL_PSS_BND", "EQ_PI_RADIAL_SS",
+        "EQ_PI_RADIAL_SS_AVG"]
     assert eqs(store.cq("cq01", outSymbol="q")) == ["EQ_RATE_FROM_PI"]
 
 
@@ -62,7 +63,8 @@ def test_cq03_equations_requiring_steady_state(store):
 
 @pytest.mark.parametrize("stated,expected", [
     ("TransientFlow", ["EQ_PI_FROM_TEST", "EQ_RATE_FROM_PI"]),
-    ("PseudoSteadyStateFlow", ["EQ_PI_FROM_TEST", "EQ_PI_RADIAL_PSS_AVG", "EQ_RATE_FROM_PI"]),
+    ("PseudoSteadyStateFlow", ["EQ_PI_FROM_TEST", "EQ_PI_RADIAL_PSS_AVG", "EQ_PI_RADIAL_PSS_BND",
+                               "EQ_RATE_FROM_PI"]),
     ("LinearGeometry", ["EQ_PI_FROM_TEST", "EQ_RATE_FROM_PI"]),
 ])
 def test_cq04_equations_usable_in_situation(store, stated, expected):
@@ -84,7 +86,9 @@ def test_cq06_variable_range(store):
 
 def test_cq07_every_equation_has_a_source(store):
     rows = store.cq("cq07")
-    assert len(rows) == 5 and all(r["source"] is not None for r in rows)
+    assert len(rows) == 6 and all(r["source"] is not None for r in rows)
+    ss = next(r for r in rows if r["eq"].endswith("EQ_PI_RADIAL_SS"))
+    assert "Eq. (2-19), p. 21" in ss["citation"]
 
 
 def test_cq08_average_pressure_equations(store):
@@ -94,14 +98,15 @@ def test_cq08_average_pressure_equations(store):
 
 def test_cq09_equations_using_skin(store):
     assert eqs(store.cq("cq09", symbol="S")) == [
-        "EQ_PI_RADIAL_PSS_AVG", "EQ_PI_RADIAL_SS", "EQ_PI_RADIAL_SS_AVG"]
+        "EQ_PI_RADIAL_PSS_AVG", "EQ_PI_RADIAL_PSS_BND", "EQ_PI_RADIAL_SS", "EQ_PI_RADIAL_SS_AVG"]
 
 
 @pytest.mark.parametrize("available,expected", [
     ("q pe pwf", ["EQ_PI_FROM_TEST"]),
     ("J pe pwf", ["EQ_RATE_FROM_PI"]),
     ("k h mu Bo re rw", []),  # skin missing -> nothing executable
-    ("k h mu Bo re rw S", ["EQ_PI_RADIAL_PSS_AVG", "EQ_PI_RADIAL_SS", "EQ_PI_RADIAL_SS_AVG"]),
+    ("k h mu Bo re rw S", ["EQ_PI_RADIAL_PSS_AVG", "EQ_PI_RADIAL_PSS_BND", "EQ_PI_RADIAL_SS",
+                           "EQ_PI_RADIAL_SS_AVG"]),
 ])
 def test_cq10_executable_with_available_inputs(store, available, expected):
     assert eqs(store.cq("cq10", available=available)) == expected

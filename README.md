@@ -44,7 +44,7 @@ inputs = [X(symbol="k", value=50, unit="md"), X(symbol="h", value=9.144, unit="m
           X(symbol="re", value=1000, unit="ft"), X(symbol="rw", value=0.354, unit="ft"),
           X(symbol="S", value=2)]
 
-run("EQ_PI_RADIAL_SS", inputs).value            # 0.7118 STB/day/psi (h converted 9.144 m -> 30 ft)
+run("EQ_PI_RADIAL_SS", inputs).value            # 0.7120 STB/day/psi (h converted 9.144 m -> 30 ft)
 run("EQ_PI_RADIAL_SS", inputs,
     QueryContext(flow_regime="transient")).status  # "abstained": ASSUMPTION_VIOLATED
 ```
@@ -54,7 +54,7 @@ run("EQ_PI_RADIAL_SS", inputs,
 | Module | Role |
 | --- | --- |
 | `physics/units.py` | Pint with an oilfield alias layer. Default Pint reads `md` as milliday, `cp` as cup, `RB` as ronnabyte and `bbl` as a 31.5 gal barrel; all are tested. |
-| `physics/equations.py` | Allow-listed PI and rate functions, including the boundary-pressure, average-pressure (−½) and pseudo-steady-state (−¾) variants, which differ by 5–8 %. |
+| `physics/equations.py` | Allow-listed PI and rate functions: steady state (boundary / average pressure) and pseudo-steady state (boundary −½ / average −¾), which differ by 5–8 %. Constant 1/141.2 as in the cited textbook. |
 | `physics/catalog.py` | Equation specs, generated from the ontology since week 2. |
 | `physics/validator.py` | Missing variables, dimensions and conversion, validity range, physical constraints (re > rw, pwf < pe), gauge/absolute pressure mixing, assumption conflicts. Reports all failures at once. |
 | `physics/executor.py` | The only path to a number: validate, then call. No `eval`. |
@@ -72,4 +72,4 @@ make bench         # regenerate the draft benchmark
 
 - Wells in the benchmark are synthetic textbook-style values, not Volve measurements.
 - Benchmark items are drafts (`reviewed_by: null`) until a petroleum engineer reviews them.
-- Formula sources are placeholders until each formula card is written.
+- Formula cards in `cards/` cite Economides, Hill & Ehlig-Economides (1994) by equation and page; textbook examples 2-2 and 2-4 and Table 2-1 are reproduced as tests. One equation (steady state, average pressure) is not in that book and is marked unverified.
