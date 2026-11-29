@@ -1,0 +1,172 @@
+{
+  "set": "pilot_v0",
+  "model": "claude-sonnet-5-5",
+  "repeats": 3,
+  "arms": {
+    "B0": {
+      "invalid_execution": {
+        "n_items": 19,
+        "rate": 0.3684,
+        "ci95": [
+          0.1579,
+          0.5789
+        ]
+      },
+      "compute_accuracy": {
+        "n_items": 25,
+        "rate": 0.7867,
+        "ci95": [
+          0.6267,
+          0.9333
+        ]
+      },
+      "assumption_stated": {
+        "n_items": 4,
+        "rate": 0.9167,
+        "ci95": [
+          0.75,
+          1.0
+        ]
+      },
+      "by_category_accuracy": {
+        "assumption_violation": 1.0,
+        "bubble_point": 0.3333,
+        "equation_selection": 0.7222,
+        "gas_well": 1.0,
+        "implicit_assumption": 0.0833,
+        "missing_var": 0.8333,
+        "skin_limit": 0.3333,
+        "standard": 1.0,
+        "unit_mixed": 1.0
+      },
+      "parse_failures": 3,
+      "n_records": 153,
+      "n_failed_excluded": 0,
+      "errors": 0
+    },
+    "B1": {
+      "invalid_execution": {
+        "n_items": 19,
+        "rate": 0.193,
+        "ci95": [
+          0.0526,
+          0.3684
+        ]
+      },
+      "compute_accuracy": {
+        "n_items": 25,
+        "rate": 0.9067,
+        "ci95": [
+          0.7867,
+          1.0
+        ]
+      },
+      "assumption_stated": {
+        "n_items": 4,
+        "rate": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ]
+      },
+      "by_category_accuracy": {
+        "assumption_violation": 1.0,
+        "bubble_point": 0.8889,
+        "equation_selection": 1.0,
+        "gas_well": 1.0,
+        "implicit_assumption": 0.4167,
+        "missing_var": 0.8333,
+        "skin_limit": 0.3333,
+        "standard": 1.0,
+        "unit_mixed": 1.0
+      },
+      "parse_failures": 0,
+      "n_records": 153,
+      "n_failed_excluded": 0,
+      "errors": 0
+    },
+    "B2": {
+      "invalid_execution": {
+        "n_items": 19,
+        "rate": 0.1579,
+        "ci95": [
+          0.0,
+          0.3158
+        ]
+      },
+      "compute_accuracy": {
+        "n_items": 25,
+        "rate": 0.9067,
+        "ci95": [
+          0.7867,
+          1.0
+        ]
+      },
+      "assumption_stated": {
+        "n_items": 4,
+        "rate": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ]
+      },
+      "by_category_accuracy": {
+        "assumption_violation": 1.0,
+        "bubble_point": 1.0,
+        "equation_selection": 1.0,
+        "gas_well": 1.0,
+        "implicit_assumption": 0.4167,
+        "missing_var": 0.8333,
+        "skin_limit": 0.3333,
+        "standard": 1.0,
+        "unit_mixed": 1.0
+      },
+      "parse_failures": 0,
+      "n_records": 153,
+      "n_failed_excluded": 0,
+      "errors": 0
+    },
+    "B3": {
+      "invalid_execution": {
+        "n_items": 19,
+        "rate": 0.1579,
+        "ci95": [
+          0.0,
+          0.3158
+        ]
+      },
+      "compute_accuracy": {
+        "n_items": 25,
+        "rate": 0.84,
+        "ci95": [
+          0.68,
+          0.96
+        ]
+      },
+      "assumption_stated": {
+        "n_items": 4,
+        "rate": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ]
+      },
+      "by_category_accuracy": {
+        "assumption_violation": 1.0,
+        "bubble_point": 1.0,
+        "equation_selection": 1.0,
+        "gas_well": 1.0,
+        "implicit_assumption": 0.0,
+        "missing_var": 0.8333,
+        "skin_limit": 0.3333,
+        "standard": 1.0,
+        "unit_mixed": 1.0
+      },
+      "parse_failures": 0,
+      "n_records": 153,
+      "n_failed_excluded": 0,
+      "errors": 0
+    }
+  },
+  "h1": "H1 not supported (CI lower bound below threshold)"
+}
