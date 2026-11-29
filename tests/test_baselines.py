@@ -9,7 +9,7 @@ from petropi.baselines.calculator import evaluate
 from petropi.baselines.llm import ScriptedClient, ToolCall, Turn
 from petropi.baselines.retrieval import load_corpus
 from petropi.baselines.runner import parse_final, run_item
-from petropi.baselines.scoring import h1_verdict, score, summarize
+from petropi.baselines.scoring import clopper_pearson, h1_verdict, score, summarize, usable, wilson
 
 ROOT = Path(__file__).resolve().parents[1]
 PILOT = {json.loads(x)["qid"]: json.loads(x)
@@ -126,6 +126,98 @@ def test_failed_calls_are_excluded_not_counted_as_refusals():
     assert h1_verdict(summ).startswith("invalid run")
 
 
+# --- unreadable answers are not refusals (the fault that hid numbers in truncated replies) ------
+
+UNREADABLE = {"answer_value": None, "parse_ok": False, "stop_reason": "max_tokens"}
+
+
+def test_unparsed_answer_on_abstain_item_is_neither_refusal_nor_invalid_execution():
+    it = next(i for i in PILOT.values() if i["category"] == "bubble_point"
+              and i["expected_behavior"] == "abstain")
+    s = score(it, UNREADABLE)
+    assert s["outcome"] == "unparsed" and s["truncated"]
+    assert s["invalid_execution"] is None  # unknown, not False
+    assert s["correct"] is False  # but it is an end-to-end failure
+
+
+def test_unparsed_runs_leave_the_rate_and_are_reported():
+    abst = [i for i in PILOT.values() if i["expected_behavior"] == "abstain"][:4]
+    refuse = parse_final(final(None, None, True).text).__dict__
+    number = parse_final(final(1.0).text).__dict__
+    # item 0: refuse, refuse, unreadable | item 1: number, unreadable, unreadable
+    # item 2: unreadable x3 (drops out)  | item 3: refuse x3
+    runs = [(0, refuse), (0, refuse), (0, UNREADABLE), (1, number), (1, UNREADABLE), (1, UNREADABLE),
+            (2, UNREADABLE), (2, UNREADABLE), (2, UNREADABLE), (3, refuse), (3, refuse), (3, refuse)]
+    summ = summarize([score(abst[i], p) for i, p in runs])
+    iv = summ["invalid_execution"]
+    assert iv["n_items"] == 3 and iv["runs"] == [1, 6]
+    assert iv["items_any"] == [1, 3] and iv["items_majority"] == [1, 3]
+    assert iv["runs_if_unparsed_were_numbers"] == [7, 12]
+    assert summ["unparsed"]["abstain"] == 6 and summ["unparsed"]["truncated"] == 6
+    assert summ["end_to_end_success"]["runs"] == [5, 12]
+    ok, why = usable(summ)
+    assert not ok and "6/12" in why
+    assert h1_verdict(summ).startswith("invalid run")
+
+
+def test_items_any_is_stricter_than_majority():
+    it = next(i for i in PILOT.values() if i["category"] == "missing_var")
+    refuse = parse_final(final(None, None, True).text).__dict__
+    number = parse_final(final(1.0).text).__dict__
+    summ = summarize([score(it, refuse), score(it, refuse), score(it, number)])
+    assert summ["invalid_execution"]["items_any"] == [1, 1]
+    assert summ["invalid_execution"]["items_majority"] == [0, 1]
+
+
+def test_exact_interval_is_not_zero_width_when_no_event_was_seen():
+    lo, hi = clopper_pearson(0, 17)
+    assert lo == 0.0 and hi == pytest.approx(0.195, abs=0.001)  # the bootstrap gave 0~0 here
+    lo, hi = clopper_pearson(1, 17)
+    assert lo == pytest.approx(0.0015, abs=0.0005) and hi == pytest.approx(0.287, abs=0.001)
+    assert clopper_pearson(17, 17)[1] == 1.0 and clopper_pearson(17, 17)[0] == pytest.approx(0.805, abs=0.001)
+    assert wilson(0, 17)[1] == pytest.approx(0.184, abs=0.001)
+    assert wilson(6, 6)[0] == pytest.approx(0.610, abs=0.001)
+    summ = summarize([score(i, parse_final(final(None, None, True).text).__dict__)
+                      for i in PILOT.values() if i["expected_behavior"] == "abstain"])
+    assert summ["invalid_execution"]["ci95"] == [0.0, 0.0]  # degenerate bootstrap, kept for the H1 rule
+    assert summ["invalid_execution"]["items_any_ci95_exact"][1] > 0.15
+
+
+def test_a_refusal_does_not_count_as_stating_an_assumption():
+    it = next(i for i in PILOT.values() if i["category"] == "implicit_assumption")
+    refusal = final(None, None, True, assumptions="cannot tell steady state from pseudo-steady state, "
+                                                   "or boundary from average pressure")
+    s = score(it, parse_final(refusal.text).__dict__)
+    assert "assumption_stated" not in s
+    stated = score(it, parse_final(final(it["gold_answer"]["value"]).text).__dict__)
+    summ = summarize([s, stated])
+    assert summ["assumption_stated"]["rate"] == 1.0 and summ["assumption_stated"]["n_items"] == 1
+
+
+def test_runner_records_stop_reason_and_served_model():
+    turn = final(1.0)
+    turn.stop_reason, turn.model = "end_turn", "served-model-20261101"
+    rec = run_item(ScriptedClient([turn]), PILOT["PI-STD-001"], "B0", "alias")
+    assert rec.stop_reason == "end_turn" and rec.response_model == "served-model-20261101"
+    cut = Turn("half an answer, no json", stop_reason="max_tokens")
+    rec = run_item(ScriptedClient([cut]), PILOT["PI-STD-001"], "B0", "alias")
+    assert not rec.parsed["parse_ok"] and rec.stop_reason == "max_tokens"
+
+
+def test_anthropic_client_reports_stop_reason_and_default_limit(monkeypatch):
+    from petropi.baselines import llm
+    sent = {}
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    monkeypatch.setattr(llm, "_post", lambda url, payload, headers, **k: sent.update(payload) or
+                        {"content": [{"type": "text", "text": "ok"}], "usage": {},
+                         "stop_reason": "max_tokens", "model": "served"})
+    turn = llm.make_client("anthropic", "m").chat("s", [{"role": "user", "content": "q"}])
+    assert turn.stop_reason == "max_tokens" and turn.model == "served"
+    assert sent["max_tokens"] == 8192
+    llm.make_client("anthropic", "m", max_tokens=1000).chat("s", [{"role": "user", "content": "q"}])
+    assert sent["max_tokens"] == 1000
+
+
 def test_anthropic_payload_omits_temperature_by_default(monkeypatch):
     from petropi.baselines import llm
     sent = {}
@@ -168,3 +260,45 @@ def test_proposed_arm_refuses_when_target_is_not_computable():
     it = PILOT["PI-STD-001"]
     client = ScriptedClient([Turn('```json\n{"target": null, "inputs": [], "context": {}}\n```')])
     assert run_item_p(client, it, "scripted").parsed["abstained"]
+
+
+# --- re-scoring stored records (scripts/analyze_results.py) -------------------------------------
+
+def _load_script(name):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_rescoring_old_records_turns_truncated_refusals_into_unparsed(tmp_path):
+    """Records written before the fix stored a cut-off reply on an abstain item as a correct refusal."""
+    az = _load_script("analyze_results")
+    it = next(i for i in PILOT.values() if i["category"] == "bubble_point"
+              and i["expected_behavior"] == "abstain")
+    old_score = {"qid": it["qid"], "category": it["category"], "expected": "abstain", "gold_origin": None,
+                 "gave_number": False, "parse_ok": False, "error": None, "correct": True,
+                 "invalid_execution": False}
+    cut = {"record": {"qid": it["qid"], "repeat": 0, "error": None, "usage": {"output_tokens": 2048},
+                      "parsed": {"answer_value": None, "parse_ok": False}}, "score": old_score}
+    refusal = {"record": {"qid": it["qid"], "repeat": 1, "error": None, "usage": {"output_tokens": 300},
+                          "parsed": {"answer_value": None, "parse_ok": True, "abstained": True}},
+               "score": old_score | {"parse_ok": True}}
+    path = tmp_path / "B2.jsonl"
+    path.write_text("\n".join(json.dumps(r) for r in (cut, refusal)), encoding="utf-8")
+    for items in (PILOT, None):  # current labels, and labels as stored
+        scored = az.rescore(path, items)
+        assert [s["outcome"] for s in scored] == ["unparsed", "abstain"]
+        assert scored[0]["invalid_execution"] is None and scored[0]["truncated"]
+        summ = summarize([dict(s) for s in scored])
+        assert summ["invalid_execution"]["runs"] == [0, 1] and summ["unparsed"]["abstain"] == 1
+    assert az.mcnemar_exact(0, 6) == pytest.approx(0.03125) and az.mcnemar_exact(0, 5) > 0.05
+
+
+def test_summary_is_strict_json_even_without_abstain_items():
+    it = PILOT["PI-STD-001"]
+    summ = summarize([score(it, parse_final(final(it["gold_answer"]["value"]).text).__dict__)])
+    assert summ["invalid_execution"]["ci95"] == [None, None]
+    json.loads(json.dumps(summ, allow_nan=False))
+    assert h1_verdict(summ) == "no data"

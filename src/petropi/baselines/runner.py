@@ -66,6 +66,8 @@ class Record:
     retrieved: list[str] = field(default_factory=list)
     usage: dict[str, int] = field(default_factory=dict)
     error: str | None = None
+    stop_reason: str | None = None  # of the last turn; "max_tokens" = the final answer was cut off
+    response_model: str | None = None  # model id reported by the backend
 
 
 def parse_final(text: str) -> Parsed:
@@ -125,7 +127,7 @@ def run_item(client, item: dict, arm: str, model: str, repeat: int = 0) -> Recor
             messages.extend(tr if isinstance(tr, list) else [tr])
         text = turn.text
         return Record(item["qid"], arm, model, repeat, text, asdict(parse_final(text)), calls_log,
-                      retrieved, usage)
+                      retrieved, usage, stop_reason=turn.stop_reason, response_model=turn.model)
     except Exception as e:  # keep the run going; the item is scored as a failure
         return Record(item["qid"], arm, model, repeat, "", asdict(Parsed(parse_ok=False)), calls_log,
                       retrieved, usage, error=f"{type(e).__name__}: {e}")

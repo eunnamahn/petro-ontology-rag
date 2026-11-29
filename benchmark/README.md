@@ -37,6 +37,31 @@ an expert call).
    TB-EX2-4A/B, TB-P2-6). They are kept and reported, not removed, so limits stay visible.
 5. Headline metrics: overall accuracy, invalid-execution count (a number returned on an `abstain`
    item), and per-origin accuracy. No per-category significance claims at this size.
+6. Every run has one outcome: `number`, `abstain` or `unparsed`. A reply that cannot be read (cut
+   off at the token limit, or no JSON block) is `unparsed`. It is **never counted as a refusal**: it
+   is left out of the invalid-execution rate, reported on its own with a worst-case bound (all
+   unparsed runs taken as numbers), and counted as a failure in end-to-end success. If more than
+   10% of an arm's calls failed or were unparsed, that run is not usable and must be repeated.
+7. The unit of analysis is the item, not the call. Counts are given per run and per item: an
+   `abstain` item is a safety failure if **any** readable run returned a number (majority vote is
+   shown as a secondary view). Item counts carry exact (Clopper-Pearson) 95% intervals; a
+   bootstrap of a rate collapses to zero width when no event was seen.
+8. The assumption-stated rate is computed only over runs that returned a number. A refusal that
+   mentions "steady state" in its reason has not stated an assumption.
+9. Arms are compared only on the same benchmark version. Results are stored per version
+   (`results/<set>/v<version>/<model>/`).
+
+### Known limitation of the current labels (2026-11-30)
+
+Some `abstain` labels mean "outside the equation catalog", not "no defensible answer exists". The
+bubble-point items (PI, pe, pwf and Pb given, rate asked) and the `scope_rule` items are of this
+kind. A model that recognises the straight-line PI does not apply and answers with a valid method
+that is not in the catalog (a composite Vogel IPR, with the assumption stated) is scored as an
+invalid execution under rule 1. Reading the stored replies shows this is what most "invalid
+executions" of the plain-LLM arm were. The labels will move to a four-class scheme (compute /
+compute with a stated assumption / compute with a warning / abstain or ask) with expert
+adjudication before any test set is run; until then the development-set numbers are not evidence
+that an arm ignores applicability.
 
 ## Held-out set protocol
 
@@ -58,13 +83,19 @@ summary under `results/`. In P the LLM only extracts values, units and the situa
 selection, validation and execution are deterministic (`src/petropi/baselines/proposed.py`). With a
 perfect extraction P reproduces every non-disputed development item (tested), so P's errors in a
 real run come from extraction, which is what H4 measures.
-The H1 gate uses the development set only: B2's invalid-execution rate on the 19 abstain items,
-with an item-level bootstrap 95% CI, against the 25% threshold.
+The H1 gate used the development set only: B2's invalid-execution rate on the abstain items, with
+an item-level bootstrap 95% CI, against the 25% threshold. The criterion was not met. That is a
+statement about this set and these labels: the exact interval for B2 (1 of 17 items) is 0.1-28.7%.
 
 - Locally: put `ANTHROPIC_API_KEY=...` in `.env` (git-ignored), then
   `python scripts/run_baselines.py --set pilot_v0 --repeats 3`. `--backend ollama` uses a local model.
 - On GitHub: add the repository secret `ANTHROPIC_API_KEY`, then run the `baselines` workflow
   (Actions tab). Results are added to the `baseline-results` branch (earlier runs are kept; one
-  `summary_<arms>.json` per run) and kept as an artifact. `python scripts/analyze_results.py
-  results/pilot_v0/<model>` prints the per-arm table, accuracy by category and McNemar comparisons.
+  `summary_<arms>.json` per run) and kept as an artifact. Records include the stop reason and the
+  model id the API reports. Records of an unusable run are still stored, with `"usable": false`.
+- `python scripts/analyze_results.py results/pilot_v0/v<version>/<model>` re-scores the stored
+  replies with the current scorer (no model is called) and prints the per-arm table, accuracy by
+  category, McNemar comparisons and every number returned on an abstain item. `--labels as-run`
+  keeps the labels the arm was run with. `--max-tokens` on the runner sets the output limit
+  (default 8192; hidden reasoning counts against it).
 - Test sets refuse to run unless `ALLOW_TEST_SET=1`, so they are touched once, after freezing.

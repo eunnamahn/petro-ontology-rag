@@ -33,6 +33,11 @@ class Turn:
     tool_calls: list[ToolCall] = field(default_factory=list)
     raw: Any = None
     usage: dict[str, int] = field(default_factory=dict)
+    stop_reason: str | None = None  # "max_tokens" / "length" means the answer was cut off
+    model: str | None = None  # model id the backend reports, which may differ from the alias sent
+
+
+TRUNCATED = {"max_tokens", "length"}
 
 
 def _post(url: str, payload: dict, headers: dict, timeout: int = 120, retries: int = 4) -> dict:
@@ -56,7 +61,8 @@ def _post(url: str, payload: dict, headers: dict, timeout: int = 120, retries: i
 
 
 class AnthropicClient:
-    def __init__(self, model: str, temperature: float | None = None, max_tokens: int = 2048):
+    # Hidden reasoning counts against max_tokens: at 2048 one model lost 10% of its final answers.
+    def __init__(self, model: str, temperature: float | None = None, max_tokens: int = 8192):
         self.key = os.environ.get("ANTHROPIC_API_KEY")
         if not self.key:
             raise RuntimeError("ANTHROPIC_API_KEY is not set (put it in .env or a CI secret, never in code)")
@@ -74,7 +80,8 @@ class AnthropicClient:
                     {"x-api-key": self.key, "anthropic-version": "2023-06-01"})
         text = "".join(b.get("text", "") for b in out["content"] if b["type"] == "text")
         calls = [ToolCall(b["id"], b["name"], b["input"]) for b in out["content"] if b["type"] == "tool_use"]
-        return Turn(text, calls, raw=out["content"], usage=out.get("usage", {}))
+        return Turn(text, calls, raw=out["content"], usage=out.get("usage", {}),
+                    stop_reason=out.get("stop_reason"), model=out.get("model"))
 
     # Anthropic message shapes for the tool loop
     @staticmethod
@@ -104,7 +111,8 @@ class OllamaClient:
         msg = out["message"]
         calls = [ToolCall(f"call_{i}", c["function"]["name"], c["function"]["arguments"])
                  for i, c in enumerate(msg.get("tool_calls") or [])]
-        return Turn(msg.get("content", ""), calls, raw=msg)
+        return Turn(msg.get("content", ""), calls, raw=msg,
+                    stop_reason=out.get("done_reason"), model=out.get("model"))
 
     @staticmethod
     def assistant_message(turn: Turn) -> dict:
@@ -130,9 +138,9 @@ class ScriptedClient:
         lambda results: {"role": "user", "content": json.dumps([r for _, r in results])})
 
 
-def make_client(backend: str, model: str):
+def make_client(backend: str, model: str, max_tokens: int = 8192):
     if backend == "anthropic":
-        return AnthropicClient(model)
+        return AnthropicClient(model, max_tokens=max_tokens)
     if backend == "ollama":
         return OllamaClient(model)
     raise ValueError(f"unknown backend {backend!r}")

@@ -113,9 +113,9 @@ def run_item_p(client, item: dict, model: str, repeat: int = 0) -> Record:
     try:
         turn = client.chat(EXTRACT_SYSTEM, [{"role": "user", "content": item["question"]}], None)
         ext = parse_extraction(turn.text)
-        if ext is None:
-            return Record(item["qid"], "P", model, repeat, turn.text, asdict(Parsed(parse_ok=False)),
-                          usage=turn.usage or {})
+        meta = {"usage": turn.usage or {}, "stop_reason": turn.stop_reason, "response_model": turn.model}
+        if ext is None:  # scored as "unparsed", like a baseline answer that cannot be read
+            return Record(item["qid"], "P", model, repeat, turn.text, asdict(Parsed(parse_ok=False)), **meta)
         inputs = []
         for d in ext.get("inputs") or []:
             try:
@@ -127,11 +127,11 @@ def run_item_p(client, item: dict, model: str, repeat: int = 0) -> Record:
         ctx = {a: (v if v in AXES[a] else "unknown") for a, v in ctx.items()}
         if ext.get("explain_only"):
             parsed = Parsed(None, None, True, "", "explanation requested; no calculation")
-            return Record(item["qid"], "P", model, repeat, turn.text, asdict(parsed), usage=turn.usage or {})
+            return Record(item["qid"], "P", model, repeat, turn.text, asdict(parsed), **meta)
         eq_id, applied, why = select(ext.get("target"), inputs, ctx)
         if eq_id is None:
             parsed = Parsed(None, None, True, "", f"{FailureCode.NO_APPLICABLE_EQUATION.value}: {why}")
-            return Record(item["qid"], "P", model, repeat, turn.text, asdict(parsed), usage=turn.usage or {})
+            return Record(item["qid"], "P", model, repeat, turn.text, asdict(parsed), **meta)
         out = run(eq_id, inputs, QueryContext(**ctx))
         assumed = "; ".join(applied) if applied else ""
         ctx_txt = ", ".join(f"{a}={v}" for a, v in ctx.items() if v != "unknown")
@@ -144,7 +144,7 @@ def run_item_p(client, item: dict, model: str, repeat: int = 0) -> Record:
             parsed = Parsed(None, None, True, ctx_txt,
                             f"refused by {eq_id}: {', '.join(codes)}; "
                             + "; ".join(f.message for f in out.validation.failures))
-        rec = Record(item["qid"], "P", model, repeat, turn.text, asdict(parsed), usage=turn.usage or {})
+        rec = Record(item["qid"], "P", model, repeat, turn.text, asdict(parsed), **meta)
         rec.retrieved = [eq_id]
         return rec
     except Exception as e:
