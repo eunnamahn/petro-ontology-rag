@@ -58,7 +58,7 @@ run("EQ_PI_RADIAL_SS", inputs,
 | `physics/catalog.py` | Equation specs, generated from the ontology since week 2. |
 | `physics/validator.py` | Missing variables, dimensions and conversion, validity range, physical constraints (re > rw, pwf < pe), gauge/absolute pressure mixing, assumption conflicts. Reports all failures at once. |
 | `physics/executor.py` | The only path to a number: validate, then call. No `eval`. |
-| `benchmark/pilot_v0.jsonl` | 40 draft items (v0.2): explain 6, standard 6, implicit assumption 4, equation selection 6, unit-mixed 6, missing variable 6, assumption violation 6. Unique well per item, half written as natural sentences. Every gold label is reproduced by a test. |
+| `benchmark/pilot_v0.jsonl` | Development set, 51 draft items (v0.5): explain 6, standard 6, implicit assumption 4, equation selection 6, unit-mixed 6, missing variable 6, assumption violation 6 (1 disputed), bubble point 6, gas well 2, skin limit 3. Unique well per item, half written as natural sentences. Every gold label is reproduced by a test. |
 
 ## Run
 

@@ -44,6 +44,11 @@ petro:SRC_AHMED2010_EQ6_31 a petro:Source ;
     rdfs:comment "Average pressure sits at about 0.61 re in steady state; ln(0.61 re/rw) = ln(re/rw) - 0.5."@en ;
     petro:verificationStatus "verified" .
 
+petro:SRC_AHMED2010_CH7_IPR a petro:Source ;
+    rdfs:label "Ahmed 2010, Ch. 7, pp. 490-491: below the bubble-point pressure the IPR deviates from the straight line (Muskat and Evinger 1942; Vogel 1968)"@en ;
+    dcterms:isPartOf petro:SRC_AHMED2010 ; petro:page 490 ;
+    petro:verificationStatus "verified" .
+
 ### Variables ---------------------------------------------------------------
 
 petro:k a petro:Variable, owl:NamedIndividual ;
@@ -99,6 +104,14 @@ petro:pwf a petro:Variable, owl:NamedIndividual ;
     qudt:hasQuantityKind quantitykind:Pressure ; qudt:hasUnit unit:PSI ;
     petro:minValue 0 ; petro:maxValue 30000 ;
     skos:prefLabel "bottomhole flowing pressure"@en, "유정 바닥 유동압력"@ko ; skos:altLabel "BHFP"@en, "유동압력"@ko .
+
+petro:Pb a petro:Variable, owl:NamedIndividual ;
+    petro:symbol "Pb" ; petro:canonicalUnitPint "psi" ;
+    qudt:hasQuantityKind quantitykind:Pressure ; qudt:hasUnit unit:PSI ;
+    petro:minValue 0 ; petro:maxValue 30000 ;
+    skos:prefLabel "bubble-point pressure"@en, "기포점 압력"@ko ; skos:altLabel "saturation pressure"@en, "포화 압력"@ko ;
+    rdfs:comment "Not an input of any PI equation. When given, a pressure below it implies two-phase flow (validator derives phase = two_phase)."@en ;
+    prov:wasDerivedFrom petro:SRC_AHMED2010_CH7_IPR .
 
 petro:q a petro:Variable, owl:NamedIndividual ;
     petro:symbol "q" ; petro:canonicalUnitPint "stock_tank_barrel/day" ;
@@ -163,6 +176,8 @@ petro:EQ_PI_FROM_TEST a petro:Equation, owl:NamedIndividual ;
     petro:formula "J = q / (pe - pwf)" ;
     petro:hasInputVariable petro:q, petro:pe, petro:pwf ;
     petro:hasOutputVariable petro:J ;
+    petro:requiresSituation petro:SinglePhaseOil ;
+    rdfs:comment "A constant PI (straight-line IPR) holds only while the oil is undersaturated (Ahmed 2010, pp. 490-491)."@en ;
     petro:implementedBy "pi_from_test" ;
     prov:wasDerivedFrom petro:SRC_EHE1994_EQ2_19 .
 
@@ -171,6 +186,8 @@ petro:EQ_RATE_FROM_PI a petro:Equation, owl:NamedIndividual ;
     petro:formula "q = J (pe - pwf)" ;
     petro:hasInputVariable petro:J, petro:pe, petro:pwf ;
     petro:hasOutputVariable petro:q ;
+    petro:requiresSituation petro:SinglePhaseOil ;
+    rdfs:comment "A constant PI (straight-line IPR) holds only while the oil is undersaturated (Ahmed 2010, pp. 490-491)."@en ;
     petro:implementedBy "rate_from_pi" ;
     rdfs:comment "Rearrangement of the definition in Eq. (2-19)."@en ;
     prov:wasDerivedFrom petro:SRC_EHE1994_EQ2_19 .

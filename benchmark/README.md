@@ -6,9 +6,12 @@ answer comes from**, and only independent sets are used to report results.
 
 | File | Role | Items | Gold origin |
 | --- | --- | --- | --- |
-| `pilot_v0.jsonl` | development set (prompting, debugging) | 40 | `system_generated`, cross-checked against an independent hand calculation |
+| `pilot_v0.jsonl` | development set (prompting, debugging) | 51 | `system_generated`, cross-checked against an independent hand calculation |
 | `textbook_v1.jsonl` | **test set** | 21 | `textbook_printed` (7), `independent_handcalc` (9), `scope_rule` (5) |
 | `heldout_v1.jsonl` | **test set**, planned | 30 | written by someone who has not seen the system (protocol below) |
+
+Items marked `"expected_behavior": "disputed"` are kept but never scored until experts settle the
+label (currently PI-VIOL-006: mixed psia/psig, where converting with 14.7 psi is defensible).
 
 ## Gold origins
 
@@ -49,7 +52,7 @@ Template fields: `qid`, `question`, `expected_behavior` (compute | abstain), `an
 
 `scripts/run_baselines.py` runs arms B0-B3 (plain LLM, formula cards, cards + unit-aware calculator,
 cards with applicability text + calculator) and writes records and a summary under `results/`.
-The H1 gate uses the development set only: B2's invalid-execution rate on the 12 abstain items,
+The H1 gate uses the development set only: B2's invalid-execution rate on the 19 abstain items,
 with an item-level bootstrap 95% CI, against the 25% threshold.
 
 - Locally: put `ANTHROPIC_API_KEY=...` in `.env` (git-ignored), then
