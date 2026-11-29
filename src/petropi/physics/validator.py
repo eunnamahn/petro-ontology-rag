@@ -35,8 +35,9 @@ def _physical_checks(v: dict[str, float]) -> list[Failure]:
     if "q" in v and v["q"] < 0:
         bad("q", "rate must be non-negative")
     if {"re", "rw", "S"} <= v.keys() and v["re"] > v["rw"] > 0 \
-            and math.log(v["re"] / v["rw"]) + v["S"] <= 0.75:
-        bad("S", f"skin {v['S']:g} makes the radial denominator ln(re/rw) - c + s non-positive")
+            and math.log(v["re"] / v["rw"]) + v["S"] <= 0:
+        rw_eff = v["rw"] * math.exp(-v["S"])
+        bad("S", f"skin {v['S']:g} gives an effective wellbore radius {rw_eff:.4g} ft >= re")
     return out
 
 

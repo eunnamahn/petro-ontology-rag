@@ -95,9 +95,25 @@ def test_pressure_below_bubble_point_implies_two_phase():
     assert ok.status == "computed"
 
 
-def test_skin_that_makes_denominator_non_positive_is_nonphysical():
-    ins = [ExtractedInput(symbol=s, value=v, unit=u) for s, v, u in [
+def _well(skin, rw=0.4):
+    return [ExtractedInput(symbol=s, value=v, unit=u) for s, v, u in [
         ("k", 20, "md"), ("h", 50, "ft"), ("mu", 1, "cp"), ("Bo", 1.2, "RB/STB"),
-        ("re", 660, "ft"), ("rw", 0.4, "ft"), ("S", -7.0, "")]]
-    out = run("EQ_PI_RADIAL_SS", ins)
+        ("re", 660, "ft"), ("rw", rw, "ft"), ("S", skin, "")]]
+
+
+def test_effective_wellbore_radius_beyond_re_is_nonphysical():
+    out = run("EQ_PI_RADIAL_SS", _well(-8.0))  # 0.4 * e^8 = 1192 ft > re = 660 ft
     assert "NONPHYSICAL" in {f.code.value for f in out.validation.failures}
+
+
+def test_skin_limit_depends_on_the_equation():
+    """s = -6.8, rw = 0.5: ln(re/rw) + s = 0.39 (steady state fine), minus 3/4 is negative (PSS avg)."""
+    ss = run("EQ_PI_RADIAL_SS", _well(-6.8, rw=0.5), QueryContext(
+        flow_regime="steady_state", phase="single_phase_oil", geometry="radial",
+        pressure_reference="boundary"))
+    pss = run("EQ_PI_RADIAL_PSS_AVG", _well(-6.8, rw=0.5), QueryContext(
+        flow_regime="pseudo_steady_state", phase="single_phase_oil", geometry="radial",
+        pressure_reference="average"))
+    assert ss.status == "computed" and ss.value > 0
+    assert pss.status == "abstained"
+    assert {f.code.value for f in pss.validation.failures} == {"NONPHYSICAL"}

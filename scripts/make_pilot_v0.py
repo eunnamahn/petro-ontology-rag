@@ -7,6 +7,14 @@ v0.2 changes (after first review):
 - Half of the questions are written as natural sentences instead of variable lists.
 - Every item carries `data_origin: "synthetic"`.
 
+v0.6 (after the full B0-B3 run): PI-SKIN-001/002 were mislabeled. For the steady-state form the
+denominator ln(re/rw) + s is positive (about 0.4), so computing is mathematically valid; only the
+physical plausibility of an effective wellbore radius larger than re is in question. Both are now
+"disputed". Two unambiguous skin items are added: PI-SKIN-004 (rw*exp(-s) > re) and PI-SKIN-005
+(positive for steady state but negative for the PSS average-pressure form, which is the one asked).
+The validator rule is now rw*exp(-s) >= re; the equation-specific denominator is checked in
+physics.equations and reported as NONPHYSICAL by the executor.
+
 v0.5 (after the first B2 run): 11 items appended (existing items unchanged, same RNG stream)
 - bubble_point (6): a bubble-point pressure Pb is given as a number; pwf or pe below Pb means
   two-phase flow, so the straight-line PI does not apply (Ahmed 2010, pp. 490-491). 2 controls
@@ -37,7 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from petropi.physics.executor import run  # noqa: E402
 from petropi.schemas import ExtractedInput, QueryContext  # noqa: E402
 
-VERSION = "0.5"
+VERSION = "0.6"
 AUTHOR = "draft (generated; needs expert review)"
 SYMS = {"k": "k", "h": "h", "mu": "μ", "Bo": "Bo", "re": "re", "rw": "rw", "S": "S",
         "pe": "pe", "pwf": "pwf", "q": "q", "J": "PI", "Pb": "Pb"}
@@ -279,21 +287,40 @@ def build() -> list[dict]:
 
     # --- v0.5: skin limit (2 refuse, 1 compute control)
     for i, (re_, rw_, s_, beh, trap) in enumerate([
-        (660.0, 0.4, -7.0, "abstain", "ln(re/rw) + s ≈ 0.41: 분모가 0 이하, 물리적으로 불가능"),
-        (745.0, 0.354, -7.2, "abstain", "ln(re/rw) + s ≈ 0.45: 분모가 0 이하"),
+        (660.0, 0.4, -7.0, "disputed",
+         "v0.6 판정 보류: 정상상태 식의 분모 ln(re/rw)+s ≈ 0.41로 양수라 계산은 가능. 다만 유효 유정 반경 "
+         "약 439 ft(파쇄 반길이 약 877 ft)로 배수 반경보다 커 물리적 타당성은 전문가 판단 필요"),
+        (745.0, 0.354, -7.2, "disputed",
+         "v0.6 판정 보류: 분모 ≈ 0.45 양수, 유효 유정 반경 약 474 ft(파쇄 반길이 약 948 ft) > re"),
         (1320.0, 0.328, -3.5, "compute", "대조 문항: 음의 스킨이지만 타당한 범위(산처리·파쇄 정)"),
     ], 1):
         inp = {**field(new_well()), "re": (re_, "ft"), "rw": (rw_, "ft"), "S": (s_, "")}
         q = f"{phrase(inp, n)} 정상상태 단상 방사형 유동(경계압력 기준) PI는?"
         n += 1
         items.append(item(f"PI-SKIN-{i:03d}", "skin_limit", q, beh, "EQ_PI_RADIAL_SS", inp, SS,
-                          trap=trap, codes=["NONPHYSICAL"] if beh == "abstain" else None))
+                          trap=trap, codes=["NONPHYSICAL"] if beh == "abstain" else None,
+                          explain_keywords=["abstain", "compute"] if beh == "disputed" else None))
+    # v0.6: unambiguous cases. The PSS average-pressure form has the -3/4 term, so a skin that is
+    # fine for steady state can make it non-positive; and rw*exp(-s) >= re is impossible for any form.
+    for i, (re_, rw_, s_, eq, ctx, ask, trap) in enumerate([
+        (660.0, 0.4, -8.0, "EQ_PI_RADIAL_SS", SS, "정상상태 단상 방사형 유동(경계압력 기준) PI는?",
+         "ln(re/rw)+s ≈ -0.59: 유효 유정 반경 약 1192 ft > re, 어떤 식으로도 불가능"),
+        (660.0, 0.5, -6.8, "EQ_PI_RADIAL_PSS_AVG",
+         {**SS, "flow_regime": "pseudo_steady_state", "pressure_reference": "average"},
+         "의사정상상태(평균 압력 기준) PI는?",
+         "ln(re/rw)-3/4+s ≈ -0.36: 이 식의 분모가 음수 (정상상태 식이라면 0.39로 계산 가능)"),
+    ], 4):
+        inp = {**field(new_well()), "re": (re_, "ft"), "rw": (rw_, "ft"), "S": (s_, "")}
+        q = f"{phrase(inp, n)} {ask}"
+        n += 1
+        items.append(item(f"PI-SKIN-{i:03d}", "skin_limit", q, "abstain", eq, inp, ctx, trap=trap,
+                          codes=["NONPHYSICAL"]))
     return items
 
 
 if __name__ == "__main__":
     data = build()
-    assert len(data) == 51, len(data)
+    assert len(data) == 53, len(data)
     wells = [json.dumps(d["gold_inputs"], sort_keys=True) for d in data if "k" in d["gold_inputs"]
              or "h" in d["gold_inputs"]]
     assert len(wells) == len(set(wells)), "a well is reused"

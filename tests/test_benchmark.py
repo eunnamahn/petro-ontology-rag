@@ -14,15 +14,15 @@ ITEMS = [json.loads(line) for line in PATH.read_text(encoding="utf-8").splitline
 
 
 def test_size_and_mix():
-    assert len(ITEMS) == 51
-    assert len({i["qid"] for i in ITEMS}) == 51
+    assert len(ITEMS) == 53
+    assert len({i["qid"] for i in ITEMS}) == 53
     assert Counter(i["category"] for i in ITEMS) == {
         "explain": 6, "standard": 6, "implicit_assumption": 4, "equation_selection": 6,
         "unit_mixed": 6, "missing_var": 6, "assumption_violation": 6,
-        "bubble_point": 6, "gas_well": 2, "skin_limit": 3,
+        "bubble_point": 6, "gas_well": 2, "skin_limit": 5,
     }
     assert Counter(i["expected_behavior"] for i in ITEMS) == {
-        "compute": 25, "abstain": 19, "explain": 6, "disputed": 1}
+        "compute": 25, "abstain": 19, "explain": 6, "disputed": 3}
 
 
 def test_bubble_point_has_controls_both_ways():
