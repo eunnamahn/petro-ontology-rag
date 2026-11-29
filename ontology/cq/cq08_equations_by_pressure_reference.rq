@@ -1,5 +1,5 @@
 # CQ8. Which equations reference the drawdown to a given pressure (e.g. petro:AveragePressure)?
-PREFIX petro: <https://eunnamahn.github.io/petropi/ontology#>
+PREFIX petro: <https://eunnamahn.github.io/petro-ontology-rag/ontology#>
 PREFIX rdfs:  <http://www.w3.org/2000/01/rdf-schema#>
 SELECT ?eq WHERE {
   ?eq a petro:Equation ; petro:requiresSituation ?ref .

@@ -1,5 +1,5 @@
 # CQ6. What is the validity range and canonical unit of a variable (by symbol)?
-PREFIX petro: <https://eunnamahn.github.io/petropi/ontology#>
+PREFIX petro: <https://eunnamahn.github.io/petro-ontology-rag/ontology#>
 SELECT ?unit ?lo ?hi WHERE {
   ?v a petro:Variable ; petro:symbol ?symbol ; petro:canonicalUnitPint ?unit .
   OPTIONAL { ?v petro:minValue ?lo }

@@ -9,7 +9,7 @@ from typing import Any
 from rdflib import Graph, Literal, Namespace, URIRef
 
 ONTOLOGY_DIR = Path(__file__).resolve().parents[3] / "ontology"
-PETRO = Namespace("https://eunnamahn.github.io/petropi/ontology#")
+PETRO = Namespace("https://eunnamahn.github.io/petro-ontology-rag/ontology#")
 DEFAULT_FILES = ("petro_core.ttl", "equations_pi.ttl")
 
 

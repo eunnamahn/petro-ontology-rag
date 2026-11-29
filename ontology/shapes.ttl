@@ -1,4 +1,4 @@
-@prefix petro: <https://eunnamahn.github.io/petropi/ontology#> .
+@prefix petro: <https://eunnamahn.github.io/petro-ontology-rag/ontology#> .
 @prefix sh:    <http://www.w3.org/ns/shacl#> .
 @prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
 @prefix skos:  <http://www.w3.org/2004/02/skos/core#> .
@@ -47,4 +47,4 @@ petro:SourceShape a sh:NodeShape ;
     sh:property [ sh:path petro:verificationStatus ; sh:in ( "verified" "unverified" ) ; sh:minCount 1 ;
                   sh:message "Source must say whether it was checked against the cited page." ] .
 
-petro: sh:declare [ sh:prefix "petro" ; sh:namespace "https://eunnamahn.github.io/petropi/ontology#"^^xsd:anyURI ] .
+petro: sh:declare [ sh:prefix "petro" ; sh:namespace "https://eunnamahn.github.io/petro-ontology-rag/ontology#"^^xsd:anyURI ] .

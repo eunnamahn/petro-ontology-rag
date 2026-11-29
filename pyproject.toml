@@ -1,5 +1,5 @@
 [project]
-name = "petropi-rag"
+name = "petro-ontology-rag"
 version = "0.1.0"
 description = "Paper E: constraint-aware, ontology-grounded retrieval and execution for petroleum engineering QA"
 requires-python = ">=3.11"
