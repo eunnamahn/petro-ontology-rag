@@ -12,6 +12,10 @@ pytestmark = [pytest.mark.neo4j,
               pytest.mark.skipif(not os.environ.get("NEO4J_URI"), reason="NEO4J_URI not set")]
 
 
+ALL_PI = ["EQ_PI_FROM_TEST", "EQ_PI_RADIAL_PSS_AVG", "EQ_PI_RADIAL_PSS_BND", "EQ_PI_RADIAL_SS",
+          "EQ_PI_RADIAL_SS_AVG"]
+
+
 @pytest.fixture(scope="module")
 def neo():
     from petropi.graph.neo4j_store import Neo4jStore
@@ -30,8 +34,8 @@ def test_q1_inputs_of_equation(neo):
 
 
 @pytest.mark.parametrize("term,expected", [
-    ("생산지수", ["EQ_PI_FROM_TEST", "EQ_PI_RADIAL_PSS_AVG", "EQ_PI_RADIAL_SS", "EQ_PI_RADIAL_SS_AVG"]),
-    ("PI", ["EQ_PI_FROM_TEST", "EQ_PI_RADIAL_PSS_AVG", "EQ_PI_RADIAL_SS", "EQ_PI_RADIAL_SS_AVG"]),
+    ("생산지수", ALL_PI),
+    ("PI", ALL_PI),
     ("생산량", ["EQ_RATE_FROM_PI"]),
 ])
 def test_q2_synonym_to_equations(neo, term, expected):
@@ -40,7 +44,8 @@ def test_q2_synonym_to_equations(neo, term, expected):
 
 @pytest.mark.parametrize("stated,expected", [
     ("TransientFlow", ["EQ_PI_FROM_TEST", "EQ_RATE_FROM_PI"]),
-    ("PseudoSteadyStateFlow", ["EQ_PI_FROM_TEST", "EQ_PI_RADIAL_PSS_AVG", "EQ_RATE_FROM_PI"]),
+    ("PseudoSteadyStateFlow", ["EQ_PI_FROM_TEST", "EQ_PI_RADIAL_PSS_AVG", "EQ_PI_RADIAL_PSS_BND",
+                               "EQ_RATE_FROM_PI"]),
     ("LinearGeometry", ["EQ_PI_FROM_TEST", "EQ_RATE_FROM_PI"]),
 ])
 def test_q3_usable_in_situation_matches_sparql_cq4(neo, stated, expected):
@@ -58,4 +63,4 @@ def test_q4_graphrag_subgraph(neo):
 
 
 def test_q5_provenance(neo):
-    assert len(neo.query("q5", symbol="J")) == 4
+    assert len(neo.query("q5", symbol="J")) == 5

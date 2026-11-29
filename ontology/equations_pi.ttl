@@ -7,14 +7,36 @@
 @prefix qudt:  <http://qudt.org/schema/qudt/> .
 @prefix quantitykind: <http://qudt.org/vocab/quantitykind/> .
 @prefix unit:  <http://qudt.org/vocab/unit/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
 
 # Productivity-index equations and their variables. Validity ranges are screening bounds for
 # typical oil wells, not physical limits; they will be reviewed against the textbook.
 
-### Source (placeholder until the formula card is written) -------------------
+### Sources -----------------------------------------------------------------
+# Each equation cites a specific equation number and page (formula cards in cards/).
 
-petro:SRC_TODO a petro:Source ;
-    rdfs:label "TODO: Economides et al., Petroleum Production Systems, 2nd ed. (eq. no., page)"@en .
+petro:SRC_EHE1994 a petro:Source ;
+    rdfs:label "Economides, M.J., Hill, A.D., Ehlig-Economides, C. (1994). Petroleum Production Systems. Prentice Hall. ISBN 0-13-658683-X"@en ;
+    petro:verificationStatus "verified" .
+
+petro:SRC_EHE1994_EQ2_19 a petro:Source ;
+    rdfs:label "EHE 1994, Sec. 2-3, Eq. (2-19), p. 21"@en ;
+    dcterms:isPartOf petro:SRC_EHE1994 ; petro:equationNumber "2-19" ; petro:page 21 ;
+    petro:verificationStatus "verified" .
+
+petro:SRC_EHE1994_EQ2_25 a petro:Source ;
+    rdfs:label "EHE 1994, Sec. 2-4, Eq. (2-25), p. 23"@en ;
+    dcterms:isPartOf petro:SRC_EHE1994 ; petro:equationNumber "2-25" ; petro:page 23 ;
+    petro:verificationStatus "verified" .
+
+petro:SRC_EHE1994_EQ2_30 a petro:Source ;
+    rdfs:label "EHE 1994, Sec. 2-4, Eq. (2-30), p. 23"@en ;
+    dcterms:isPartOf petro:SRC_EHE1994 ; petro:equationNumber "2-30" ; petro:page 23 ;
+    petro:verificationStatus "verified" .
+
+petro:SRC_SS_AVG_UNVERIFIED a petro:Source ;
+    rdfs:label "Steady-state PI referenced to average pressure (-1/2): standard result, not in EHE 1994; to be checked against Ahmed (2019) Reservoir Engineering Handbook, 5th ed."@en ;
+    petro:verificationStatus "unverified" .
 
 ### Variables ---------------------------------------------------------------
 
@@ -85,36 +107,49 @@ petro:J a petro:Variable, owl:NamedIndividual ;
     skos:altLabel "PI"@en, "J"@en, "생산성 지수"@ko, "생산성지수"@ko .
 
 ### Equations ---------------------------------------------------------------
+# Field-unit constant written as 141.2 as in the cited source (1/141.2 = 0.0070822).
 
 petro:EQ_PI_RADIAL_SS a petro:Equation, owl:NamedIndividual ;
     rdfs:label "PI, steady-state radial, boundary pressure"@en, "PI, 정상상태 방사형, 경계압력 기준"@ko ;
-    petro:formula "J = 0.00708 k h / (mu Bo (ln(re/rw) + S))" ;
-    petro:constantCoefficient 0.00708 ;
+    petro:formula "J = k h / (141.2 Bo mu (ln(re/rw) + S))" ;
+    petro:constantCoefficient 141.2 ;
     petro:hasInputVariable petro:k, petro:h, petro:mu, petro:Bo, petro:re, petro:rw, petro:S ;
     petro:hasOutputVariable petro:J ;
     petro:requiresSituation petro:SteadyStateFlow, petro:SinglePhaseOil, petro:RadialGeometry, petro:BoundaryPressure ;
     petro:implementedBy "pi_radial_ss" ;
-    prov:wasDerivedFrom petro:SRC_TODO .
+    prov:wasDerivedFrom petro:SRC_EHE1994_EQ2_19 .
 
 petro:EQ_PI_RADIAL_SS_AVG a petro:Equation, owl:NamedIndividual ;
     rdfs:label "PI, steady-state radial, average pressure"@en, "PI, 정상상태 방사형, 평균압력 기준"@ko ;
-    petro:formula "J = 0.00708 k h / (mu Bo (ln(re/rw) - 1/2 + S))" ;
-    petro:constantCoefficient 0.00708 ;
+    petro:formula "J = k h / (141.2 Bo mu (ln(re/rw) - 1/2 + S))" ;
+    petro:constantCoefficient 141.2 ;
     petro:hasInputVariable petro:k, petro:h, petro:mu, petro:Bo, petro:re, petro:rw, petro:S ;
     petro:hasOutputVariable petro:J ;
     petro:requiresSituation petro:SteadyStateFlow, petro:SinglePhaseOil, petro:RadialGeometry, petro:AveragePressure ;
     petro:implementedBy "pi_radial_ss_avg" ;
-    prov:wasDerivedFrom petro:SRC_TODO .
+    prov:wasDerivedFrom petro:SRC_SS_AVG_UNVERIFIED .
+
+petro:EQ_PI_RADIAL_PSS_BND a petro:Equation, owl:NamedIndividual ;
+    rdfs:label "PI, pseudo-steady-state radial, outer-boundary pressure"@en, "PI, 의사정상상태 방사형, 경계압력 기준"@ko ;
+    petro:formula "J = k h / (141.2 Bo mu (ln(re/rw) - 1/2 + S))" ;
+    petro:constantCoefficient 141.2 ;
+    petro:hasInputVariable petro:k, petro:h, petro:mu, petro:Bo, petro:re, petro:rw, petro:S ;
+    petro:hasOutputVariable petro:J ;
+    petro:requiresSituation petro:PseudoSteadyStateFlow, petro:SinglePhaseOil, petro:RadialGeometry, petro:BoundaryPressure ;
+    petro:implementedBy "pi_radial_pss_bnd" ;
+    rdfs:comment "Eq. (2-25) is written without skin; skin enters additively as in Eq. (2-30)."@en ;
+    prov:wasDerivedFrom petro:SRC_EHE1994_EQ2_25 .
 
 petro:EQ_PI_RADIAL_PSS_AVG a petro:Equation, owl:NamedIndividual ;
     rdfs:label "PI, pseudo-steady-state radial, average pressure"@en, "PI, 의사정상상태 방사형, 평균압력 기준"@ko ;
-    petro:formula "J = 0.00708 k h / (mu Bo (ln(re/rw) - 3/4 + S))" ;
-    petro:constantCoefficient 0.00708 ;
+    petro:formula "J = k h / (141.2 Bo mu (ln(re/rw) - 3/4 + S))" ;
+    petro:constantCoefficient 141.2 ;
     petro:hasInputVariable petro:k, petro:h, petro:mu, petro:Bo, petro:re, petro:rw, petro:S ;
     petro:hasOutputVariable petro:J ;
     petro:requiresSituation petro:PseudoSteadyStateFlow, petro:SinglePhaseOil, petro:RadialGeometry, petro:AveragePressure ;
     petro:implementedBy "pi_radial_pss_avg" ;
-    prov:wasDerivedFrom petro:SRC_TODO .
+    rdfs:comment "Eq. (2-30) writes ln(0.472 re/rw); ln 0.472 = -0.751, i.e. the -3/4 term of Eq. (2-29)."@en ;
+    prov:wasDerivedFrom petro:SRC_EHE1994_EQ2_30 .
 
 petro:EQ_PI_FROM_TEST a petro:Equation, owl:NamedIndividual ;
     rdfs:label "PI from rate and drawdown"@en, "산출 시험으로 구하는 PI"@ko ;
@@ -122,7 +157,7 @@ petro:EQ_PI_FROM_TEST a petro:Equation, owl:NamedIndividual ;
     petro:hasInputVariable petro:q, petro:pe, petro:pwf ;
     petro:hasOutputVariable petro:J ;
     petro:implementedBy "pi_from_test" ;
-    prov:wasDerivedFrom petro:SRC_TODO .
+    prov:wasDerivedFrom petro:SRC_EHE1994_EQ2_19 .
 
 petro:EQ_RATE_FROM_PI a petro:Equation, owl:NamedIndividual ;
     rdfs:label "Rate from PI and drawdown"@en, "PI로 구하는 생산량"@ko ;
@@ -130,4 +165,5 @@ petro:EQ_RATE_FROM_PI a petro:Equation, owl:NamedIndividual ;
     petro:hasInputVariable petro:J, petro:pe, petro:pwf ;
     petro:hasOutputVariable petro:q ;
     petro:implementedBy "rate_from_pi" ;
-    prov:wasDerivedFrom petro:SRC_TODO .
+    rdfs:comment "Rearrangement of the definition in Eq. (2-19)."@en ;
+    prov:wasDerivedFrom petro:SRC_EHE1994_EQ2_19 .
