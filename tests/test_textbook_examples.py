@@ -68,3 +68,23 @@ def test_pss_boundary_equation_refuses_average_pressure_question():
     ctx = QueryContext(flow_regime="pseudo_steady_state", pressure_reference="average")
     out = run("EQ_PI_RADIAL_PSS_BND", inputs(**WELL_A, re=(2980, "ft"), S=(0, "")), ctx)
     assert out.status == "abstained"
+
+
+# --- Ahmed (2010), Reservoir Engineering Handbook, 4th ed., Example 6-5, pp. 357-359 -------------
+WELL_6_5 = {"k": (120, "md"), "h": (25, "ft"), "mu": (2.5, "cp"), "Bo": (1.25, "RB/STB"),
+            "rw": (0.25, "ft"), "re": (745, "ft"), "S": (0, "")}
+
+
+def test_ahmed_example_6_5_pressure_at_drainage_radius():
+    """Table in Step 2: p(745 ft) = 2506.2 psi at q = 600 STB/d, pwf = 1800 psi."""
+    j = J("EQ_PI_RADIAL_SS", SS, **WELL_6_5)
+    assert 1800 + 600 / j == pytest.approx(2506.2, abs=1.0)
+
+
+def test_ahmed_eq_6_31_average_pressure_form():
+    """Eq. (6-30) uses ln(0.61 re/rw); Eq. (6-31) rewrites it as ln(re/rw) - 0.5."""
+    avg = QueryContext(flow_regime="steady_state", phase="single_phase_oil", geometry="radial",
+                       pressure_reference="average")
+    j = J("EQ_PI_RADIAL_SS_AVG", avg, **WELL_6_5)
+    pbar_eq_6_30 = 1800 + 600 * 2.5 * 1.25 / (0.00708 * 120 * 25) * math.log(0.61 * 745 / 0.25)
+    assert 1800 + 600 / j == pytest.approx(pbar_eq_6_30, rel=2e-3)

@@ -31,7 +31,7 @@ def pi_steady_boundary(k, h, mu, B, re, rw, s):
 
 
 def pi_steady_average(k, h, mu, B, re, rw, s):
-    """Steady state, average pressure (-1/2). Not in EHE 1994; standard result, unverified."""
+    """Steady state, average pressure (-1/2). Ahmed (2010) Eq. 6-31: ln(0.61 re/rw)."""
     return k * h / (141.2 * B * mu * (math.log(re / rw) - 0.5 + s))
 
 
