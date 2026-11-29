@@ -1,0 +1,11 @@
+# CQ10. Given the variables available in a question, which equations have ALL their inputs?
+# ?available is bound as a space-separated list of symbols, e.g. "q pe pwf".
+PREFIX petro: <https://eunnamahn.github.io/petropi/ontology#>
+SELECT ?eq WHERE {
+  ?eq a petro:Equation .
+  FILTER NOT EXISTS {
+    ?eq petro:hasInputVariable ?v .
+    ?v petro:symbol ?s .
+    FILTER (!CONTAINS(CONCAT(" ", STR(?available), " "), CONCAT(" ", ?s, " ")))
+  }
+} ORDER BY ?eq

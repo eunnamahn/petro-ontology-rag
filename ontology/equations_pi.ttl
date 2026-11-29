@@ -1,0 +1,133 @@
+@prefix petro: <https://eunnamahn.github.io/petropi/ontology#> .
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:  <http://www.w3.org/2004/02/skos/core#> .
+@prefix prov:  <http://www.w3.org/ns/prov#> .
+@prefix qudt:  <http://qudt.org/schema/qudt/> .
+@prefix quantitykind: <http://qudt.org/vocab/quantitykind/> .
+@prefix unit:  <http://qudt.org/vocab/unit/> .
+
+# Productivity-index equations and their variables. Validity ranges are screening bounds for
+# typical oil wells, not physical limits; they will be reviewed against the textbook.
+
+### Source (placeholder until the formula card is written) -------------------
+
+petro:SRC_TODO a petro:Source ;
+    rdfs:label "TODO: Economides et al., Petroleum Production Systems, 2nd ed. (eq. no., page)"@en .
+
+### Variables ---------------------------------------------------------------
+
+petro:k a petro:Variable, owl:NamedIndividual ;
+    petro:symbol "k" ; petro:canonicalUnitPint "millidarcy" ;
+    qudt:hasQuantityKind quantitykind:HydraulicPermeability ; qudt:hasUnit unit:MilliDARCY ;
+    petro:minValue 0.01 ; petro:maxValue 100000 ;
+    skos:prefLabel "permeability"@en, "투과도"@ko ; skos:altLabel "absolute permeability"@en, "유체투과율"@ko .
+
+petro:h a petro:Variable, owl:NamedIndividual ;
+    petro:symbol "h" ; petro:canonicalUnitPint "foot" ;
+    qudt:hasQuantityKind quantitykind:Thickness ; qudt:hasUnit unit:FT ;
+    petro:minValue 1 ; petro:maxValue 2000 ;
+    skos:prefLabel "net pay thickness"@en, "유효 두께"@ko ; skos:altLabel "pay zone thickness"@en, "생산층 두께"@ko .
+
+petro:mu a petro:Variable, owl:NamedIndividual ;
+    petro:symbol "mu" ; petro:canonicalUnitPint "centipoise" ;
+    qudt:hasQuantityKind quantitykind:DynamicViscosity ; qudt:hasUnit unit:CentiPOISE ;
+    petro:minValue 0.05 ; petro:maxValue 10000 ;
+    skos:prefLabel "oil viscosity"@en, "오일 점도"@ko ; skos:altLabel "viscosity"@en, "점도"@ko .
+
+petro:Bo a petro:Variable, owl:NamedIndividual ;
+    petro:symbol "Bo" ; petro:canonicalUnitPint "dimensionless" ;
+    qudt:hasQuantityKind quantitykind:DimensionlessRatio ;
+    petro:minValue 1.0 ; petro:maxValue 3.0 ;
+    skos:prefLabel "oil formation volume factor"@en, "오일 체적계수"@ko ; skos:altLabel "FVF"@en, "Bo"@en .
+
+petro:re a petro:Variable, owl:NamedIndividual ;
+    petro:symbol "re" ; petro:canonicalUnitPint "foot" ;
+    qudt:hasQuantityKind quantitykind:Radius ; qudt:hasUnit unit:FT ;
+    petro:minValue 50 ; petro:maxValue 100000 ;
+    skos:prefLabel "drainage radius"@en, "배수 반경"@ko ; skos:altLabel "external radius"@en .
+
+petro:rw a petro:Variable, owl:NamedIndividual ;
+    petro:symbol "rw" ; petro:canonicalUnitPint "foot" ;
+    qudt:hasQuantityKind quantitykind:Radius ; qudt:hasUnit unit:FT ;
+    petro:minValue 0.1 ; petro:maxValue 2.0 ;
+    skos:prefLabel "wellbore radius"@en, "유정 반경"@ko ; skos:altLabel "well radius"@en, "공경 반경"@ko .
+
+petro:S a petro:Variable, owl:NamedIndividual ;
+    petro:symbol "S" ; petro:canonicalUnitPint "dimensionless" ;
+    qudt:hasQuantityKind quantitykind:DimensionlessRatio ;
+    petro:minValue -7 ; petro:maxValue 100 ;
+    skos:prefLabel "skin factor"@en, "스킨 팩터"@ko ; skos:altLabel "skin"@en, "스킨"@ko .
+
+petro:pe a petro:Variable, owl:NamedIndividual ;
+    petro:symbol "pe" ; petro:canonicalUnitPint "psi" ;
+    qudt:hasQuantityKind quantitykind:Pressure ; qudt:hasUnit unit:PSI ;
+    petro:minValue 1 ; petro:maxValue 30000 ;
+    skos:prefLabel "reservoir pressure"@en, "저류층 압력"@ko ; skos:altLabel "static pressure"@en, "정압"@ko .
+
+petro:pwf a petro:Variable, owl:NamedIndividual ;
+    petro:symbol "pwf" ; petro:canonicalUnitPint "psi" ;
+    qudt:hasQuantityKind quantitykind:Pressure ; qudt:hasUnit unit:PSI ;
+    petro:minValue 0 ; petro:maxValue 30000 ;
+    skos:prefLabel "bottomhole flowing pressure"@en, "유정 바닥 유동압력"@ko ; skos:altLabel "BHFP"@en, "유동압력"@ko .
+
+petro:q a petro:Variable, owl:NamedIndividual ;
+    petro:symbol "q" ; petro:canonicalUnitPint "stock_tank_barrel/day" ;
+    qudt:hasQuantityKind quantitykind:VolumeFlowRate ;
+    petro:minValue 0 ; petro:maxValue 1000000 ;
+    skos:prefLabel "oil rate"@en, "오일 생산량"@ko ; skos:altLabel "production rate"@en, "생산량"@ko, "유량"@ko .
+
+petro:J a petro:Variable, owl:NamedIndividual ;
+    petro:symbol "J" ; petro:canonicalUnitPint "stock_tank_barrel/day/psi" ;
+    petro:minValue 0 ; petro:maxValue 10000 ;
+    skos:prefLabel "productivity index"@en, "생산지수"@ko ;
+    skos:altLabel "PI"@en, "J"@en, "생산성 지수"@ko, "생산성지수"@ko .
+
+### Equations ---------------------------------------------------------------
+
+petro:EQ_PI_RADIAL_SS a petro:Equation, owl:NamedIndividual ;
+    rdfs:label "PI, steady-state radial, boundary pressure"@en, "PI, 정상상태 방사형, 경계압력 기준"@ko ;
+    petro:formula "J = 0.00708 k h / (mu Bo (ln(re/rw) + S))" ;
+    petro:constantCoefficient 0.00708 ;
+    petro:hasInputVariable petro:k, petro:h, petro:mu, petro:Bo, petro:re, petro:rw, petro:S ;
+    petro:hasOutputVariable petro:J ;
+    petro:requiresSituation petro:SteadyStateFlow, petro:SinglePhaseOil, petro:RadialGeometry, petro:BoundaryPressure ;
+    petro:implementedBy "pi_radial_ss" ;
+    prov:wasDerivedFrom petro:SRC_TODO .
+
+petro:EQ_PI_RADIAL_SS_AVG a petro:Equation, owl:NamedIndividual ;
+    rdfs:label "PI, steady-state radial, average pressure"@en, "PI, 정상상태 방사형, 평균압력 기준"@ko ;
+    petro:formula "J = 0.00708 k h / (mu Bo (ln(re/rw) - 1/2 + S))" ;
+    petro:constantCoefficient 0.00708 ;
+    petro:hasInputVariable petro:k, petro:h, petro:mu, petro:Bo, petro:re, petro:rw, petro:S ;
+    petro:hasOutputVariable petro:J ;
+    petro:requiresSituation petro:SteadyStateFlow, petro:SinglePhaseOil, petro:RadialGeometry, petro:AveragePressure ;
+    petro:implementedBy "pi_radial_ss_avg" ;
+    prov:wasDerivedFrom petro:SRC_TODO .
+
+petro:EQ_PI_RADIAL_PSS_AVG a petro:Equation, owl:NamedIndividual ;
+    rdfs:label "PI, pseudo-steady-state radial, average pressure"@en, "PI, 의사정상상태 방사형, 평균압력 기준"@ko ;
+    petro:formula "J = 0.00708 k h / (mu Bo (ln(re/rw) - 3/4 + S))" ;
+    petro:constantCoefficient 0.00708 ;
+    petro:hasInputVariable petro:k, petro:h, petro:mu, petro:Bo, petro:re, petro:rw, petro:S ;
+    petro:hasOutputVariable petro:J ;
+    petro:requiresSituation petro:PseudoSteadyStateFlow, petro:SinglePhaseOil, petro:RadialGeometry, petro:AveragePressure ;
+    petro:implementedBy "pi_radial_pss_avg" ;
+    prov:wasDerivedFrom petro:SRC_TODO .
+
+petro:EQ_PI_FROM_TEST a petro:Equation, owl:NamedIndividual ;
+    rdfs:label "PI from rate and drawdown"@en, "산출 시험으로 구하는 PI"@ko ;
+    petro:formula "J = q / (pe - pwf)" ;
+    petro:hasInputVariable petro:q, petro:pe, petro:pwf ;
+    petro:hasOutputVariable petro:J ;
+    petro:implementedBy "pi_from_test" ;
+    prov:wasDerivedFrom petro:SRC_TODO .
+
+petro:EQ_RATE_FROM_PI a petro:Equation, owl:NamedIndividual ;
+    rdfs:label "Rate from PI and drawdown"@en, "PI로 구하는 생산량"@ko ;
+    petro:formula "q = J (pe - pwf)" ;
+    petro:hasInputVariable petro:J, petro:pe, petro:pwf ;
+    petro:hasOutputVariable petro:q ;
+    petro:implementedBy "rate_from_pi" ;
+    prov:wasDerivedFrom petro:SRC_TODO .
