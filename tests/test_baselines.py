@@ -116,3 +116,21 @@ def test_summary_and_h1_verdict():
     assert h1_verdict(summ) == "H1 supported"
     scored = [score(i, parse_final(final(None, None, True).text).__dict__) for i in abst]
     assert h1_verdict(summarize(scored)).startswith("H1 not supported")
+
+
+def test_failed_calls_are_excluded_not_counted_as_refusals():
+    abst = [i for i in PILOT.values() if i["expected_behavior"] == "abstain"]
+    failed = [score(i, {"answer_value": None, "parse_ok": False, "error": "HTTP 400"}) for i in abst]
+    summ = summarize(failed)
+    assert summ["n_failed_excluded"] == len(abst) and summ["invalid_execution"]["n_items"] == 0
+    assert h1_verdict(summ).startswith("invalid run")
+
+
+def test_anthropic_payload_omits_temperature_by_default(monkeypatch):
+    from petropi.baselines import llm
+    sent = {}
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    monkeypatch.setattr(llm, "_post", lambda url, payload, headers, **k: sent.update(payload) or
+                        {"content": [{"type": "text", "text": "ok"}], "usage": {}})
+    llm.AnthropicClient("m").chat("s", [{"role": "user", "content": "q"}])
+    assert "temperature" not in sent

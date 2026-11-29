@@ -61,17 +61,24 @@ def main():
         with ThreadPoolExecutor(a.workers) as ex:
             recs = list(ex.map(lambda j, arm=arm: run_item(client, j[0], arm, a.model, j[1]), jobs))
         by_id = {it["qid"]: it for it in items}
-        scored = [score(by_id[r.qid], r.parsed) | {"repeat": r.repeat} for r in recs]
+        scored = [score(by_id[r.qid], r.parsed | {"error": r.error}) | {"repeat": r.repeat} for r in recs]
         with open(out / f"{arm}.jsonl", "w", encoding="utf-8") as f:
             for r, s in zip(recs, scored, strict=True):
                 f.write(json.dumps({"record": asdict(r), "score": s}, ensure_ascii=False) + "\n")
         summary["arms"][arm] = summarize(scored) | {"errors": sum(r.error is not None for r in recs)}
         print(arm, json.dumps(summary["arms"][arm]["invalid_execution"]),
               json.dumps(summary["arms"][arm]["compute_accuracy"]), flush=True)
+        failed = [r for r in recs if r.error]
+        if failed:
+            print(f"::warning::{arm}: {len(failed)}/{len(recs)} calls failed, e.g. {failed[0].error[:200]}")
     if "B2" in summary["arms"]:
         summary["h1"] = h1_verdict(summary["arms"]["B2"])
         print(summary["h1"])
     (out / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    n_fail = sum(a["n_failed_excluded"] for a in summary["arms"].values())
+    n_all = n_fail + sum(a["n_records"] for a in summary["arms"].values())
+    if n_all and n_fail / n_all > 0.1:
+        sys.exit(f"{n_fail}/{n_all} calls failed: results are not usable")
 
 
 if __name__ == "__main__":
