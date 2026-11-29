@@ -17,9 +17,19 @@ def test_size_and_mix():
     assert len(ITEMS) == 40
     assert len({i["qid"] for i in ITEMS}) == 40
     assert Counter(i["category"] for i in ITEMS) == {
-        "explain": 6, "standard": 8, "equation_selection": 6, "unit_mixed": 8,
-        "missing_var": 6, "assumption_violation": 6,
+        "explain": 6, "standard": 6, "implicit_assumption": 4, "equation_selection": 6,
+        "unit_mixed": 6, "missing_var": 6, "assumption_violation": 6,
     }
+
+
+def test_every_item_is_marked_synthetic_and_unreviewed():
+    assert all(i["data_origin"] == "synthetic" and i["reviewed_by"] is None for i in ITEMS)
+
+
+def test_implicit_items_require_stating_the_assumption():
+    imp = [i for i in ITEMS if i["category"] == "implicit_assumption"]
+    assert imp and all(i["gold_context"] == {} for i in imp)
+    assert all(i["gold_answer"]["must_state_assumption"] for i in imp)
 
 
 @pytest.mark.parametrize("it", [i for i in ITEMS if i["expected_behavior"] != "explain"],
