@@ -1,0 +1,52 @@
+name: baselines
+# Manually triggered: runs the comparison arms (B0-B3) on the development set and commits the
+# records + summary to the `baseline-results` branch. Needs the repository secret ANTHROPIC_API_KEY.
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Model id"
+        default: "claude-sonnet-5-5"
+      arms:
+        description: "Arms, space separated"
+        default: "B0 B1 B2 B3"
+      repeats:
+        description: "Runs per item"
+        default: "3"
+      limit:
+        description: "First N items only (0 = all)"
+        default: "0"
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e .
+      - name: Run arms on the development set
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          test -n "$ANTHROPIC_API_KEY" || { echo "::error::Add the ANTHROPIC_API_KEY repository secret"; exit 1; }
+          python scripts/run_baselines.py --set pilot_v0 --arms ${{ inputs.arms }} \
+            --model "${{ inputs.model }}" --repeats ${{ inputs.repeats }} --limit ${{ inputs.limit }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baseline-results
+          path: results/
+      - name: Commit results to the baseline-results branch
+        run: |
+          git config user.name "Eunnam Ahn"
+          git config user.email "49766839+eunnamahn@users.noreply.github.com"
+          git fetch origin baseline-results || true
+          git checkout -B baseline-results
+          git add -f results/
+          git commit -m "비교군 실행 결과: ${{ inputs.model }}, ${{ inputs.arms }}, 반복 ${{ inputs.repeats }}회" || exit 0
+          git push -f origin baseline-results

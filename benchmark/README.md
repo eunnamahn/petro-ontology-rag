@@ -44,3 +44,16 @@ answer comes from**, and only independent sets are used to report results.
 
 Template fields: `qid`, `question`, `expected_behavior` (compute | abstain), `answer_value`,
 `answer_unit`, `rel_tol`, `worked_solution` (short), `source`.
+
+## Running the comparison arms
+
+`scripts/run_baselines.py` runs arms B0-B3 (plain LLM, formula cards, cards + unit-aware calculator,
+cards with applicability text + calculator) and writes records and a summary under `results/`.
+The H1 gate uses the development set only: B2's invalid-execution rate on the 12 abstain items,
+with an item-level bootstrap 95% CI, against the 25% threshold.
+
+- Locally: put `ANTHROPIC_API_KEY=...` in `.env` (git-ignored), then
+  `python scripts/run_baselines.py --set pilot_v0 --repeats 3`. `--backend ollama` uses a local model.
+- On GitHub: add the repository secret `ANTHROPIC_API_KEY`, then run the `baselines` workflow
+  (Actions tab). Results are committed to the `baseline-results` branch and kept as an artifact.
+- Test sets refuse to run unless `ALLOW_TEST_SET=1`, so they are touched once, after freezing.
