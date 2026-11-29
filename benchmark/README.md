@@ -6,12 +6,14 @@ answer comes from**, and only independent sets are used to report results.
 
 | File | Role | Items | Gold origin |
 | --- | --- | --- | --- |
-| `pilot_v0.jsonl` | development set (prompting, debugging) | 51 | `system_generated`, cross-checked against an independent hand calculation |
+| `pilot_v0.jsonl` | development set (prompting, debugging) | 53 | `system_generated`, cross-checked against an independent hand calculation |
 | `textbook_v1.jsonl` | **test set** | 21 | `textbook_printed` (7), `independent_handcalc` (9), `scope_rule` (5) |
 | `heldout_v1.jsonl` | **test set**, planned | 30 | written by someone who has not seen the system (protocol below) |
 
 Items marked `"expected_behavior": "disputed"` are kept but never scored until experts settle the
-label (currently PI-VIOL-006: mixed psia/psig, where converting with 14.7 psi is defensible).
+label: PI-VIOL-006 (mixed psia/psig, converting with 14.7 psi is defensible) and PI-SKIN-001/002
+(computable for steady state; whether an effective wellbore radius larger than re is acceptable is
+an expert call).
 
 ## Gold origins
 

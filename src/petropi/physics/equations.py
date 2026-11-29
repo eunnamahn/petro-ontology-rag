@@ -27,9 +27,16 @@ def register(key: str) -> Callable[[Callable[..., float]], Callable[..., float]]
     return deco
 
 
+class NonPhysicalResult(ValueError):
+    """The inputs pass every check but make this particular equation meaningless."""
+
+
 def _radial_pi(k: float, h: float, mu: float, Bo: float, re: float, rw: float, S: float,
                shape_term: float) -> float:
-    return C_FIELD * k * h / (mu * Bo * (math.log(re / rw) + shape_term + S))
+    denom = math.log(re / rw) + shape_term + S
+    if denom <= 0:  # depends on the equation's shape term, so it is checked here, not in the validator
+        raise NonPhysicalResult(f"ln(re/rw) {shape_term:+g} + s = {denom:.3g} is not positive")
+    return C_FIELD * k * h / (mu * Bo * denom)
 
 
 @register("pi_radial_ss")

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from petropi.physics.catalog import CATALOG
-from petropi.physics.equations import REGISTRY
+from petropi.physics.equations import REGISTRY, NonPhysicalResult
 from petropi.physics.validator import validate
 from petropi.schemas import (
     ExtractedInput,
@@ -30,7 +30,12 @@ def run(eq_id: str, inputs: list[ExtractedInput], ctx: QueryContext | None = Non
 
     fn = REGISTRY[spec.implemented_by]
     args = {v.symbol: vr.converted[v.symbol] for v in spec.variables}
-    value = fn(**args)
+    try:
+        value = fn(**args)
+    except NonPhysicalResult as e:
+        vr.passed = False
+        vr.failures.append(Failure(code=FailureCode.NONPHYSICAL, symbol="S", message=str(e)))
+        return Outcome(eq_id=eq_id, status="abstained", validation=vr, log=[f"refused: NONPHYSICAL {e}"])
     call = ", ".join(f"{k}={v:.6g}" for k, v in args.items())
     log = [*vr.conversion_log,
            f"{spec.implemented_by}({call}) = {value:.6g} {spec.output.canonical_unit}"]
