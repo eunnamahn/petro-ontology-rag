@@ -1,0 +1,82 @@
+import pytest
+
+from petropi.physics.catalog import CATALOG
+from petropi.physics.executor import run
+from petropi.physics.validator import validate
+from petropi.schemas import ExtractedInput, FailureCode, QueryContext
+
+SS = CATALOG["EQ_PI_RADIAL_SS"]
+FIELD = {"k": (50, "md"), "h": (30, "ft"), "mu": (1.2, "cP"), "Bo": (1.25, "RB/STB"),
+         "re": (1000, "ft"), "rw": (0.354, "ft"), "S": (2, "")}
+
+
+def inputs(**over):
+    d = {**FIELD, **over}
+    return [ExtractedInput(symbol=s, value=v, unit=u) for s, (v, u) in d.items() if v is not None]
+
+
+def codes(vr):
+    return {f.code for f in vr.failures}
+
+
+def test_clean_inputs_pass():
+    assert validate(SS, inputs()).passed
+
+
+@pytest.mark.parametrize("over,code", [
+    ({"S": (None, "")}, FailureCode.MISSING_VAR),
+    ({"h": (30, "psi")}, FailureCode.UNIT_MISMATCH),
+    ({"h": (30, "furlongz")}, FailureCode.UNIT_MISMATCH),
+    ({"k": (5e6, "md")}, FailureCode.OUT_OF_RANGE),
+    ({"Bo": (0.5, "")}, FailureCode.OUT_OF_RANGE),
+    ({"re": (0.2, "ft")}, FailureCode.NONPHYSICAL),
+    ({"mu": (-1, "cP")}, FailureCode.NONPHYSICAL),
+])
+def test_each_failure_code(over, code):
+    vr = validate(SS, inputs(**over))
+    assert not vr.passed and code in codes(vr)
+
+
+@pytest.mark.parametrize("ctx", [
+    QueryContext(flow_regime="transient"), QueryContext(phase="two_phase"),
+    QueryContext(geometry="linear"), QueryContext(pressure_reference="average"),
+])
+def test_assumption_violations(ctx):
+    assert FailureCode.ASSUMPTION_VIOLATED in codes(validate(SS, inputs(), ctx))
+
+
+def test_unknown_context_does_not_block():
+    assert validate(SS, inputs(), QueryContext()).passed
+
+
+def test_all_failures_reported_at_once():
+    vr = validate(SS, inputs(S=(None, ""), re=(0.1, "ft")), QueryContext(flow_regime="transient"))
+    assert {FailureCode.MISSING_VAR, FailureCode.NONPHYSICAL,
+            FailureCode.ASSUMPTION_VIOLATED} <= codes(vr)
+
+
+def test_mixed_gauge_absolute_pressure():
+    vr = validate(CATALOG["EQ_RATE_FROM_PI"], [
+        ExtractedInput(symbol="J", value=1.5, unit="STB/day/psi"),
+        ExtractedInput(symbol="pe", value=3000, unit="psia"),
+        ExtractedInput(symbol="pwf", value=2000, unit="psig"),
+    ])
+    assert FailureCode.UNIT_MISMATCH in codes(vr)
+
+
+def test_executor_refuses_instead_of_computing():
+    out = run("EQ_PI_RADIAL_SS", inputs(S=(None, "")))
+    assert out.status == "abstained" and out.value is None
+
+
+def test_executor_converts_si_and_matches_field_answer():
+    field = run("EQ_PI_RADIAL_SS", inputs()).value
+    si = run("EQ_PI_RADIAL_SS", inputs(h=(9.144, "m"), mu=(0.0012, "Pa·s")))
+    assert si.status == "computed" and si.value == pytest.approx(field, rel=1e-4)
+    assert any("9.144 m" in line for line in si.log)
+
+
+def test_unknown_equation_is_refused():
+    out = run("EQ_DOES_NOT_EXIST", inputs())
+    assert out.status == "abstained"
+    assert out.validation.failures[0].code == FailureCode.UNKNOWN_EQUATION

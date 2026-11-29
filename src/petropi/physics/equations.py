@@ -1,0 +1,64 @@
+"""Allow-listed calculation functions. Inputs are plain floats already in canonical field units.
+
+Nothing here parses units or checks assumptions; that is the validator's job. These functions are
+only reachable through `executor.run`, which validates first.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable
+
+REGISTRY: dict[str, Callable[..., float]] = {}
+
+# Field-unit constant for radial Darcy flow: 2*pi*k*h/mu with k[md], h[ft], mu[cp] -> bbl/day/psi.
+# Exact value is 0.0070819; textbooks round to 0.00708. We use the textbook value so benchmark
+# answers match the cited sources.
+C_FIELD = 0.00708
+
+
+def register(key: str) -> Callable[[Callable[..., float]], Callable[..., float]]:
+    def deco(fn: Callable[..., float]) -> Callable[..., float]:
+        if key in REGISTRY:
+            raise ValueError(f"duplicate equation implementation: {key}")
+        REGISTRY[key] = fn
+        return fn
+
+    return deco
+
+
+def _radial_pi(k: float, h: float, mu: float, Bo: float, re: float, rw: float, S: float,
+               shape_term: float) -> float:
+    return C_FIELD * k * h / (mu * Bo * (math.log(re / rw) + shape_term + S))
+
+
+@register("pi_radial_ss")
+def pi_radial_ss(k: float, h: float, mu: float, Bo: float, re: float, rw: float, S: float) -> float:
+    """Steady-state radial PI referenced to boundary pressure pe (STB/day/psi)."""
+    return _radial_pi(k, h, mu, Bo, re, rw, S, 0.0)
+
+
+@register("pi_radial_ss_avg")
+def pi_radial_ss_avg(k: float, h: float, mu: float, Bo: float, re: float, rw: float,
+                     S: float) -> float:
+    """Steady-state radial PI referenced to average reservoir pressure (-1/2 term)."""
+    return _radial_pi(k, h, mu, Bo, re, rw, S, -0.5)
+
+
+@register("pi_radial_pss_avg")
+def pi_radial_pss_avg(k: float, h: float, mu: float, Bo: float, re: float, rw: float,
+                      S: float) -> float:
+    """Pseudo-steady-state radial PI referenced to average reservoir pressure (-3/4 term)."""
+    return _radial_pi(k, h, mu, Bo, re, rw, S, -0.75)
+
+
+@register("pi_from_test")
+def pi_from_test(q: float, pe: float, pwf: float) -> float:
+    """PI from a rate and pressure drawdown: J = q / (p - pwf)."""
+    return q / (pe - pwf)
+
+
+@register("rate_from_pi")
+def rate_from_pi(J: float, pe: float, pwf: float) -> float:
+    """Oil rate from PI and drawdown: q = J * (p - pwf) (STB/day)."""
+    return J * (pe - pwf)

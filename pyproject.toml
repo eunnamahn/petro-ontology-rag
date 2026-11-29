@@ -1,0 +1,32 @@
+[project]
+name = "petropi-rag"
+version = "0.1.0"
+description = "Paper E: constraint-aware, ontology-grounded retrieval and execution for petroleum engineering QA"
+requires-python = ">=3.11"
+dependencies = [
+    "pint>=0.24",
+    "pydantic>=2.6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5", "mypy>=1.10"]
+ontology = ["rdflib>=7", "pyshacl>=0.26", "owlready2>=0.46"]
+rag = ["sentence-transformers>=3", "qdrant-client>=1.9", "langgraph>=0.2"]
+demo = ["streamlit>=1.35"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

@@ -1,0 +1,99 @@
+"""Constraint checks run before any equation executes. All failures are collected, not just the first."""
+
+from __future__ import annotations
+
+import pint
+
+from petropi.physics.units import pressure_reference, to_canonical
+from petropi.schemas import (
+    EquationSpec,
+    ExtractedInput,
+    Failure,
+    FailureCode,
+    QueryContext,
+    ValidationResult,
+)
+
+_PRESSURES = ("pe", "pwf")
+
+
+def _physical_checks(v: dict[str, float]) -> list[Failure]:
+    out: list[Failure] = []
+
+    def bad(sym: str, msg: str) -> None:
+        out.append(Failure(code=FailureCode.NONPHYSICAL, symbol=sym, message=msg))
+
+    for sym in ("k", "h", "mu", "Bo", "re", "rw"):
+        if sym in v and v[sym] <= 0:
+            bad(sym, f"{sym} must be positive (got {v[sym]:g})")
+    if "re" in v and "rw" in v and v["re"] <= v["rw"]:
+        bad("re", f"drainage radius re={v['re']:g} ft must exceed wellbore radius rw={v['rw']:g} ft")
+    if "pe" in v and "pwf" in v and v["pwf"] >= v["pe"]:
+        bad("pwf", f"pwf={v['pwf']:g} psi must be below pe={v['pe']:g} psi for production")
+    if "q" in v and v["q"] < 0:
+        bad("q", "rate must be non-negative")
+    return out
+
+
+def _assumption_checks(spec: EquationSpec, ctx: QueryContext) -> list[Failure]:
+    out: list[Failure] = []
+    for axis in ("flow_regime", "phase", "geometry", "pressure_reference"):
+        required = getattr(spec.assumptions, axis)
+        stated = getattr(ctx, axis)
+        if required != "unknown" and stated != "unknown" and required != stated:
+            out.append(Failure(
+                code=FailureCode.ASSUMPTION_VIOLATED, symbol=axis,
+                message=f"{spec.eq_id} requires {axis}={required}, question states {stated}",
+            ))
+    return out
+
+
+def validate(spec: EquationSpec, inputs: list[ExtractedInput],
+             ctx: QueryContext | None = None) -> ValidationResult:
+    ctx = ctx or QueryContext()
+    by_sym = {i.symbol: i for i in inputs}
+    failures: list[Failure] = []
+    converted: dict[str, float] = {}
+    log: list[str] = []
+
+    # 1. presence
+    for var in spec.variables:
+        if var.required and var.symbol not in by_sym:
+            failures.append(Failure(code=FailureCode.MISSING_VAR, symbol=var.symbol,
+                                    message=f"missing {var.name} ({var.symbol})"))
+
+    # 2. dimension + conversion, 3. validity range
+    for var in spec.variables:
+        inp = by_sym.get(var.symbol)
+        if inp is None:
+            continue
+        try:
+            val = to_canonical(inp.value, inp.unit, var.canonical_unit)
+        except (pint.DimensionalityError, pint.UndefinedUnitError) as e:
+            failures.append(Failure(code=FailureCode.UNIT_MISMATCH, symbol=var.symbol,
+                                    message=f"{var.symbol}: cannot use '{inp.unit}' as "
+                                            f"{var.canonical_unit} ({type(e).__name__})"))
+            continue
+        converted[var.symbol] = val
+        if inp.unit.strip() and abs(val - inp.value) > 1e-12 * max(1.0, abs(val)):
+            log.append(f"{var.symbol}: {inp.value:g} {inp.unit} -> {val:.6g} {var.canonical_unit}")
+        if var.valid_range is not None:
+            lo, hi = var.valid_range
+            if not lo <= val <= hi:
+                failures.append(Failure(code=FailureCode.OUT_OF_RANGE, symbol=var.symbol,
+                                        message=f"{var.symbol}={val:.4g} {var.canonical_unit} "
+                                                f"outside validity range [{lo:g}, {hi:g}]"))
+
+    # mixed gauge/absolute pressures cannot be subtracted
+    refs = {s: pressure_reference(by_sym[s].unit) for s in _PRESSURES if s in by_sym}
+    explicit = {r for r in refs.values() if r != "unspecified"}
+    if len(explicit) > 1:
+        failures.append(Failure(code=FailureCode.UNIT_MISMATCH, symbol="pwf",
+                                message=f"mixed pressure references {refs}"))
+
+    # 4. physical constraints, 5. assumptions
+    failures += _physical_checks(converted)
+    failures += _assumption_checks(spec, ctx)
+
+    return ValidationResult(eq_id=spec.eq_id, passed=not failures, failures=failures,
+                            converted=converted, conversion_log=log)
