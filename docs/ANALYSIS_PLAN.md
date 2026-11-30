@@ -147,8 +147,9 @@ Labelling principles:
    A `published` rule is `two_source` when two publications give the same limit (one of them the
    original paper, where the limit comes from one), `single_source` when only one could be
    checked, and `conflict` when they differ. A conflict is settled by the original publication;
-   until a person has checked it, the rule's items stay out of test sets. Agreement between two sources guards against transcription
-   and abbreviation errors. It is not independent expert judgement and is not reported as such.
+   until a person has checked it, the rule's items stay out of test sets. Agreement between two
+   sources guards against transcription and abbreviation errors. It is not independent expert
+   judgement and is not reported as such.
    An item whose label would need a judgement that no rule covers is not written into a test set.
 5. A rule enters a test set only after a person has checked the cited passage. The primary
    analysis uses items whose rule is `structural`, `physical` or `two_source`; items under
