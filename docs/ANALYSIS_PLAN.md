@@ -14,7 +14,8 @@ recomputed before being adopted, and their engineering judgements are not used a
 No independent petroleum engineer is available to this project, to label items or to write a
 held-out set. Labels therefore rest on cited publications (section 4.1), test items are published
 problems and rule-made variants of them (section 4.4), and the claims are limited to match
-(section 1).
+(section 1). Open laboratory data are used to check what the published limits are worth
+(section 10).
 
 ## 1. Question and claims
 
@@ -44,7 +45,9 @@ same conditions in different forms. It does not show that those conditions are t
 field practice: that would need the judgement of practising engineers, which this study does not
 have. P's validator and the label rules are written from the same sources, so P conforms by
 construction whenever its extraction is right. What is measured is how often the comparator
-departs from the conditions, and how often P's extraction fails.
+departs from the conditions, and how often P's extraction fails. Section 10 adds a check that
+rests on no one's judgement: laboratory measurements show how far a correlation is from the
+measured value inside and outside its published range.
 
 ## 2. Systems
 
@@ -93,7 +96,8 @@ refusing an unstated skin factor. Two policies are run:
 
 Rules that already hold: a test set runs only with `ALLOW_TEST_SET=1`, after the tag; the
 independent hand calculation imports nothing from the package; results are stored per benchmark
-version and arms are compared only on the same version.
+version and arms are compared only on the same version. Laboratory data used to check the label
+rules are not a benchmark set; they are described in section 10.
 
 Earlier drafts planned a set written by petroleum engineers who had not seen the system
 (`heldout_v1`). No such author is available, so that set is dropped. Two of its functions are kept
@@ -226,6 +230,15 @@ section, and the paper discloses that. Labels and reference values of generated 
 from the rule table and the independent hand calculation, by code that imports nothing from the
 package.
 
+**Language.** Test items are written in English, the language of the paper and of its reviewers.
+Every item also has a Korean version made at the same time from the same inputs, and an automated
+check confirms that the two versions carry the same numbers and units. The confirmatory analyses
+use the English versions. The Korean versions are a secondary analysis of language, run for P and
+B3 on the models of K1-K3, and for the other arms if the budget allows. `pilot_v0` and
+`textbook_v1` were written in Korean: English versions are added before `textbook_v1` is frozen,
+and the paper states the language of every development result. Translations are drafted with AI
+tools and checked by the author, and the paper discloses that.
+
 **Order of work for the PVT family.** (1) A person checks the sources of the PVT rules. (2) The
 rule table and the generator are fixed, and an ordered item pool is generated in balanced blocks;
 its SHA-256 hash is committed to the public repository and the pool to the private one. (3) Only
@@ -291,7 +304,7 @@ Earlier hypotheses: H1 (the strongest baseline returns a value on at least 25% o
 did not meet its criterion on the development set under the first labels and is retired as a
 gate. H4 becomes the extraction-fidelity analysis of section 5. H6's cross-model non-inferiority
 margin had no engineering basis; the comparison is reported with its interval as secondary, and
-the small-model claim is K2. H7 is section 10.
+the small-model claim is K2. H7 is section 10.2.
 
 ## 7. Extensibility (C3)
 
@@ -340,15 +353,58 @@ treats items as independent; section 6 lists the analyses that do not.
   not a sample of field questions, and its factor analysis is exploratory. Its PVT cells are
   generated with the PVT item pool and follow the order of work of section 4.4.
 
-## 10. Exploratory: uncertainty intervals
+## 10. Laboratory data
 
-Propagating correlation error and input uncertainty by Monte Carlo (formerly H7) is exploratory
-until at least 100 laboratory PVT measurements that were not used to develop the correlations are
-available. With fewer, coverage cannot be judged (six of six inside the interval still gives a
-61-100% interval for coverage). When run: the error model comes from published evaluation
-statistics, not from reading "within 15%" as a 95% range; Rs and Bo errors are run at correlation
-0, 0.5 and 1; the first-order (delta) method is the comparison; interval width or an interval
-score is judged with coverage; the data used to set the error model are not used to score it.
+Labels in this study follow published limits (section 4.1). Laboratory measurements are used to
+check, without anyone's judgement, what those limits are worth: how far a correlation's value is
+from the measured one inside and outside its published range. The same numbers give the size of
+the error that a refusal or a warning is about. Neither analysis below is a confirmatory
+hypothesis.
+
+### 10.1 What an out-of-range calculation costs (descriptive)
+
+- **Data.** Open collections of laboratory PVT measurements whose licence allows reuse, cited by
+  DOI. The first is Ramirez-Dolores (2025), Mendeley Data, doi:10.17632/6mttycsgbw.1, CC BY 4.0:
+  896 rows of oil formation volume factor with solution GOR, oil gravity, gas gravity and
+  temperature, compiled by its author from published studies of oils from Africa, Alaska,
+  Malaysia, the Middle East, the North Sea, Pakistan and the United Arab Emirates. It has no
+  bubble-point pressure, so only Bo can be checked with it.
+- **Cleaning rules, fixed before any correlation is evaluated on the data.** They were written
+  after looking at the input columns only (counts, ranges, duplicates): (1) of two rows with
+  identical values one is kept, which removes 11 rows; (2) the Pakistan sheet (166 rows) is left
+  out of the primary analysis, because 113 of its gas gravities exceed 1.5 and reach 3.4, which
+  puts the meaning of that column in doubt, and it is reported separately; (3) no other row is
+  removed for its values. Fluid type is handled by the rule table, not by cleaning.
+- **Split.** A design subset of 20% of the cleaned rows, drawn with a fixed seed and stratified by
+  region, is used to write and debug the analysis code. The other 80% is analysed once, after the
+  tag.
+- **Analysis.** For each correlation in scope that has a measured counterpart (first: Standing's
+  Bo), the relative error against the measurement is computed for every row. Rows are grouped by
+  the rule table: inside every published limit of the correlation, or outside at least one, and
+  by which one. Each group gets the median and the 90th percentile of the absolute relative error
+  with bootstrap 95% intervals, and the difference between outside and inside. A limit is called
+  *supported by these data* if the interval of the difference in medians lies above zero,
+  *contradicted* if it lies below, and *undecided* otherwise; groups of fewer than 30 rows are
+  reported without that call. The paper reports the outcome whichever it is. A limit that the
+  data do not support argues for a warning in place of a refusal, and the lenient reading of
+  section 4.3 is then the one to read.
+- **Use as items.** Rows of the 80% subset may serve as parent problems of PVT items (section
+  4.4), taken as a seeded random sample stratified by inside and outside. Their labels still come
+  from the rule table; the measured value is reported beside the correlation's reference value.
+- **Limits.** The collection was compiled by a third party from the literature and has not been
+  audited against the original reports. The error of a correlation against one laboratory value
+  is not the cost of a field decision.
+
+### 10.2 Uncertainty intervals (exploratory)
+
+Propagating correlation error and input uncertainty by Monte Carlo (formerly H7) is exploratory.
+Coverage is judged only on at least 100 laboratory measurements that were not used to develop the
+correlation: with fewer it cannot be judged (six of six inside the interval still gives a 61-100%
+interval for coverage). The data of section 10.1 meet this for Bo; none are in hand for the other
+properties. When run: the error model comes from published evaluation statistics, not from
+reading "within 15%" as a 95% range; Rs and Bo errors are run at correlation 0, 0.5 and 1; the
+first-order (delta) method is the comparison; interval width or an interval score is judged with
+coverage; the data used to set the error model are not used to score it.
 
 ## 11. Change log
 
@@ -359,6 +415,7 @@ score is judged with coverage; the data used to set the error model are not used
 | 30 Nov 2026 | H7 and a factorial item design added | development runs of two models (five arms on the large one, two on the small one) |
 | 30 Nov 2026 | This version: four-class labels, redefinition of invalid execution, default policy, ablations, conditions K1-K3, power-based sizes, H7 made exploratory | the same development runs, re-read reply by reply; five AI-written mock reviews; no test set |
 | 30 Nov 2026 | Adjudication by independent engineers and the independently written held-out set are replaced: labels from a cited rule table, published problems with rule-made variants, a PVT item pool frozen before the PVT family is implemented, a lenient reading, parent-level and rule-level sensitivity analyses. Claims limited to conformance with published conditions | nothing new since the previous row. Reason: no independent engineer is available to the project |
+| 30 Nov 2026 | English becomes the language of test items, with Korean versions as a secondary analysis. A descriptive study on open laboratory data is added (section 10.1), with its cleaning rules and a design/evaluation split | no new model run. The input columns of the laboratory data set were inspected (counts, ranges, duplicates); no correlation was evaluated on it. Reasons: the paper is written for an English-language journal, and the published limits need a check that does not rest on judgement |
 
 Faults found on the development set, which motivated this version:
 
