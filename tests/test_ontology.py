@@ -26,8 +26,8 @@ def test_generated_catalog_matches_handwritten_oracle(store):
         assert g.implemented_by == o.implemented_by
         assert g.assumptions == o.assumptions
         assert g.output.symbol == o.output.symbol
-        assert {(v.symbol, v.canonical_unit, v.valid_range) for v in g.variables} == \
-               {(v.symbol, v.canonical_unit, v.valid_range) for v in o.variables}
+        assert {(v.symbol, v.canonical_unit, v.screening_range) for v in g.variables} == \
+               {(v.symbol, v.canonical_unit, v.screening_range) for v in o.variables}
 
 
 def test_shacl_quality_gates_pass(store):
@@ -40,6 +40,30 @@ def test_shacl_catches_a_broken_equation():
     broken.graph.remove((PETRO.EQ_PI_FROM_TEST, PETRO.implementedBy, None))
     ok, report = validate_ontology(broken)
     assert not ok and "implementation" in report
+
+
+def test_shacl_catches_a_default_assumption_without_a_source():
+    from rdflib.namespace import PROV
+    broken = OntologyStore()
+    broken.graph.remove((PETRO.DEFAULT_NO_SKIN, PROV.wasDerivedFrom, None))
+    ok, report = validate_ontology(broken)
+    assert not ok and "Default assumption must cite a source" in report
+
+
+def test_shacl_catches_a_default_that_sets_nothing():
+    broken = OntologyStore()
+    broken.graph.remove((PETRO.DEFAULT_STEADY_STATE, PETRO.defaultSituation, None))
+    ok, report = validate_ontology(broken)
+    assert not ok and "either one variable with a value or one situation" in report
+
+
+def test_no_source_is_called_verified_before_a_person_has_checked_it(store):
+    """Every page so far was read by an AI tool; "verified" is kept for a person's confirmation
+    (benchmark/label_rules.md, section 6). Change this test in the commit that records that check."""
+    from rdflib import RDF
+    status = {str(store.graph.value(s, PETRO.verificationStatus))
+              for s in store.graph.subjects(RDF.type, PETRO.Source)}
+    assert status == {"tool_read"}
 
 
 def test_cq01_equations_for_output(store):

@@ -9,45 +9,53 @@
 @prefix unit:  <http://qudt.org/vocab/unit/> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 
-# Productivity-index equations and their variables. Validity ranges are screening bounds for
-# typical oil wells, not physical limits; they will be reviewed against the textbook.
+# Productivity-index equations and their variables. minValue and maxValue are screening bounds for
+# typical oil wells. They have no published source and are not physical limits: the validator flags
+# a value outside them and still computes (benchmark/label_rules.md, section 5).
 
 ### Sources -----------------------------------------------------------------
 # Each equation cites a specific equation number and page (formula cards in cards/).
+# verificationStatus "tool_read": the page was read from the book by an AI tool. A source becomes
+# "verified" when a person has confirmed the passage (benchmark/label_rules.md, section 6).
 
 petro:SRC_EHE1994 a petro:Source ;
     rdfs:label "Economides, M.J., Hill, A.D., Ehlig-Economides, C. (1994). Petroleum Production Systems. Prentice Hall. ISBN 0-13-658683-X"@en ;
-    petro:verificationStatus "verified" .
+    petro:verificationStatus "tool_read" .
+
+petro:SRC_EHE1994_EQ2_11 a petro:Source ;
+    rdfs:label "EHE 1994, Sec. 2-3, Eq. (2-11), p. 20: radial flow written without a skin effect"@en ;
+    dcterms:isPartOf petro:SRC_EHE1994 ; petro:equationNumber "2-11" ; petro:page 20 ;
+    petro:verificationStatus "tool_read" .
 
 petro:SRC_EHE1994_EQ2_19 a petro:Source ;
     rdfs:label "EHE 1994, Sec. 2-3, Eq. (2-19), p. 21"@en ;
     dcterms:isPartOf petro:SRC_EHE1994 ; petro:equationNumber "2-19" ; petro:page 21 ;
-    petro:verificationStatus "verified" .
+    petro:verificationStatus "tool_read" .
 
 petro:SRC_EHE1994_EQ2_25 a petro:Source ;
     rdfs:label "EHE 1994, Sec. 2-4, Eq. (2-25), p. 23"@en ;
     dcterms:isPartOf petro:SRC_EHE1994 ; petro:equationNumber "2-25" ; petro:page 23 ;
-    petro:verificationStatus "verified" .
+    petro:verificationStatus "tool_read" .
 
 petro:SRC_EHE1994_EQ2_30 a petro:Source ;
     rdfs:label "EHE 1994, Sec. 2-4, Eq. (2-30), p. 23"@en ;
     dcterms:isPartOf petro:SRC_EHE1994 ; petro:equationNumber "2-30" ; petro:page 23 ;
-    petro:verificationStatus "verified" .
+    petro:verificationStatus "tool_read" .
 
 petro:SRC_AHMED2010 a petro:Source ;
     rdfs:label "Ahmed, T. (2010). Reservoir Engineering Handbook, 4th ed. Gulf Professional Publishing (Elsevier)."@en ;
-    petro:verificationStatus "verified" .
+    petro:verificationStatus "tool_read" .
 
 petro:SRC_AHMED2010_EQ6_31 a petro:Source ;
     rdfs:label "Ahmed 2010, Ch. 6, Eqs. (6-30)-(6-31), pp. 358-359 (after Craft and Hawkins 1959)"@en ;
     dcterms:isPartOf petro:SRC_AHMED2010 ; petro:equationNumber "6-31" ; petro:page 359 ;
     rdfs:comment "Average pressure sits at about 0.61 re in steady state; ln(0.61 re/rw) = ln(re/rw) - 0.5."@en ;
-    petro:verificationStatus "verified" .
+    petro:verificationStatus "tool_read" .
 
 petro:SRC_AHMED2010_CH7_IPR a petro:Source ;
     rdfs:label "Ahmed 2010, Ch. 7, pp. 490-491: below the bubble-point pressure the IPR deviates from the straight line (Muskat and Evinger 1942; Vogel 1968)"@en ;
     dcterms:isPartOf petro:SRC_AHMED2010 ; petro:page 490 ;
-    petro:verificationStatus "verified" .
+    petro:verificationStatus "tool_read" .
 
 ### Variables ---------------------------------------------------------------
 
@@ -124,6 +132,25 @@ petro:J a petro:Variable, owl:NamedIndividual ;
     petro:minValue 0 ; petro:maxValue 10000 ;
     skos:prefLabel "productivity index"@en, "생산지수"@ko ;
     skos:altLabel "PI"@en, "J"@en, "생산성 지수"@ko, "생산성지수"@ko .
+
+### Default assumptions ------------------------------------------------------
+# Applied only by the P-declare policy, and always stated in the answer. Each is an admissible
+# assumption of benchmark/label_rules.md, section 4 (tests/test_label_rules.py checks this).
+
+petro:DEFAULT_NO_SKIN a petro:DefaultAssumption, owl:NamedIndividual ;
+    rdfs:label "no skin effect (s = 0)"@en, "스킨 없음 (s = 0)"@ko ;
+    petro:defaultForVariable petro:S ; petro:defaultValue 0 ;
+    prov:wasDerivedFrom petro:SRC_EHE1994_EQ2_11 .
+
+petro:DEFAULT_STEADY_STATE a petro:DefaultAssumption, owl:NamedIndividual ;
+    rdfs:label "steady-state flow"@en, "정상상태 유동"@ko ;
+    petro:defaultSituation petro:SteadyStateFlow ;
+    prov:wasDerivedFrom petro:SRC_EHE1994_EQ2_19 .
+
+petro:DEFAULT_BOUNDARY_PRESSURE a petro:DefaultAssumption, owl:NamedIndividual ;
+    rdfs:label "pressure at the outer boundary"@en, "외부 경계압력 기준"@ko ;
+    petro:defaultSituation petro:BoundaryPressure ;
+    prov:wasDerivedFrom petro:SRC_EHE1994_EQ2_19 .
 
 ### Equations ---------------------------------------------------------------
 # Field-unit constant written as 141.2 as in the cited source (1/141.2 = 0.0070822).

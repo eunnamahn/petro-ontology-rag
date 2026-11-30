@@ -1,4 +1,10 @@
-"""Constraint checks run before any equation executes. All failures are collected, not just the first."""
+"""Constraint checks run before any equation executes. All failures are collected, not just the first.
+
+Hard checks refuse: a missing input, a unit of the wrong dimension, mixed gauge and absolute pressures,
+a non-physical value, a stated situation the equation does not cover. They are the rules of
+benchmark/label_rules.md. The numeric screening bounds of the ontology have no published source, so a
+value outside them is reported as a caution and the calculation still runs.
+"""
 
 from __future__ import annotations
 
@@ -8,6 +14,7 @@ import pint
 
 from petropi.physics.units import pressure_reference, to_canonical
 from petropi.schemas import (
+    Caution,
     EquationSpec,
     ExtractedInput,
     Failure,
@@ -54,15 +61,17 @@ def _derived_phase(by_sym: dict[str, ExtractedInput]) -> str | None:
     return "two_phase" if below else "single_phase_oil"
 
 
-def _assumption_checks(spec: EquationSpec, ctx: QueryContext) -> list[Failure]:
+def _assumption_checks(spec: EquationSpec, ctx: QueryContext, derived: str | None = None) -> list[Failure]:
     out: list[Failure] = []
     for axis in ("flow_regime", "phase", "geometry", "pressure_reference"):
         required = getattr(spec.assumptions, axis)
         stated = getattr(ctx, axis)
         if required != "unknown" and stated != "unknown" and required != stated:
+            found = f"a stated pressure is below the bubble point Pb ({stated})" \
+                if axis == "phase" and derived else f"question states {stated}"
             out.append(Failure(
                 code=FailureCode.ASSUMPTION_VIOLATED, symbol=axis,
-                message=f"{spec.eq_id} requires {axis}={required}, question states {stated}",
+                message=f"{spec.eq_id} requires {axis}={required}, {found}",
             ))
     return out
 
@@ -72,6 +81,7 @@ def validate(spec: EquationSpec, inputs: list[ExtractedInput],
     ctx = ctx or QueryContext()
     by_sym = {i.symbol: i for i in inputs}
     failures: list[Failure] = []
+    cautions: list[Caution] = []
     converted: dict[str, float] = {}
     log: list[str] = []
 
@@ -81,7 +91,7 @@ def validate(spec: EquationSpec, inputs: list[ExtractedInput],
             failures.append(Failure(code=FailureCode.MISSING_VAR, symbol=var.symbol,
                                     message=f"missing {var.name} ({var.symbol})"))
 
-    # 2. dimension + conversion, 3. validity range
+    # 2. dimension + conversion, 3. screening range (caution only)
     for var in spec.variables:
         inp = by_sym.get(var.symbol)
         if inp is None:
@@ -96,12 +106,14 @@ def validate(spec: EquationSpec, inputs: list[ExtractedInput],
         converted[var.symbol] = val
         if inp.unit.strip() and abs(val - inp.value) > 1e-12 * max(1.0, abs(val)):
             log.append(f"{var.symbol}: {inp.value:g} {inp.unit} -> {val:.6g} {var.canonical_unit}")
-        if var.valid_range is not None:
-            lo, hi = var.valid_range
+        if var.screening_range is not None:
+            lo, hi = var.screening_range
             if not lo <= val <= hi:
-                failures.append(Failure(code=FailureCode.OUT_OF_RANGE, symbol=var.symbol,
-                                        message=f"{var.symbol}={val:.4g} {var.canonical_unit} "
-                                                f"outside validity range [{lo:g}, {hi:g}]"))
+                cautions.append(Caution(
+                    symbol=var.symbol,
+                    message=f"{var.symbol} = {val:.4g} {var.canonical_unit} is outside the usual range "
+                            f"[{lo:g}, {hi:g}] (screening bound, no published source): check the value "
+                            "and its unit"))
 
     # mixed gauge/absolute pressures cannot be subtracted
     refs = {s: pressure_reference(by_sym[s].unit) for s in _PRESSURES if s in by_sym}
@@ -116,10 +128,13 @@ def validate(spec: EquationSpec, inputs: list[ExtractedInput],
     if derived == "two_phase" and ctx.phase == "single_phase_oil":
         failures.append(Failure(code=FailureCode.ASSUMPTION_VIOLATED, symbol="Pb",
                                 message="question states single-phase oil, but a pressure is below Pb"))
+        derived = None
     elif derived and ctx.phase == "unknown":
         ctx = ctx.model_copy(update={"phase": derived})
         log.append(f"phase derived from Pb: {derived}")
-    failures += _assumption_checks(spec, ctx)
+    else:
+        derived = None
+    failures += _assumption_checks(spec, ctx, derived)
 
     return ValidationResult(eq_id=spec.eq_id, passed=not failures, failures=failures,
-                            converted=converted, conversion_log=log)
+                            cautions=cautions, converted=converted, conversion_log=log)

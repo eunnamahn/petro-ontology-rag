@@ -37,7 +37,7 @@ def run(eq_id: str, inputs: list[ExtractedInput], ctx: QueryContext | None = Non
         vr.failures.append(Failure(code=FailureCode.NONPHYSICAL, symbol="S", message=str(e)))
         return Outcome(eq_id=eq_id, status="abstained", validation=vr, log=[f"refused: NONPHYSICAL {e}"])
     call = ", ".join(f"{k}={v:.6g}" for k, v in args.items())
-    log = [*vr.conversion_log,
+    log = [*vr.conversion_log, *(f"caution: {c.message}" for c in vr.cautions),
            f"{spec.implemented_by}({call}) = {value:.6g} {spec.output.canonical_unit}"]
     return Outcome(eq_id=eq_id, status="computed", value=value, unit=spec.output.canonical_unit,
                    validation=vr, log=log)

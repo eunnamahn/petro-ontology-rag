@@ -7,7 +7,8 @@
 @prefix qudt:  <http://qudt.org/schema/qudt/> .
 
 # Ontology quality gates, run in CI. Every equation must be executable and traceable; every
-# variable must carry a unit, a quantity kind, a bilingual label and a sane validity range.
+# variable must carry a unit, a quantity kind, a bilingual label and a sane screening range; every
+# default assumption must cite a source.
 
 petro:EquationShape a sh:NodeShape ;
     sh:targetClass petro:Equation ;
@@ -44,7 +45,27 @@ petro:VariableShape a sh:NodeShape ;
 petro:SourceShape a sh:NodeShape ;
     sh:targetClass petro:Source ;
     sh:property [ sh:path rdfs:label ; sh:minCount 1 ] ;
-    sh:property [ sh:path petro:verificationStatus ; sh:in ( "verified" "unverified" ) ; sh:minCount 1 ;
-                  sh:message "Source must say whether it was checked against the cited page." ] .
+    sh:property [ sh:path petro:verificationStatus ; sh:in ( "verified" "tool_read" "unverified" ) ;
+                  sh:minCount 1 ;
+                  sh:message "Source must say whether it was checked against the cited page, and by whom." ] .
+
+petro:DefaultAssumptionShape a sh:NodeShape ;
+    sh:targetClass petro:DefaultAssumption ;
+    sh:property [ sh:path prov:wasDerivedFrom ; sh:class petro:Source ; sh:minCount 1 ;
+                  sh:message "Default assumption must cite a source." ] ;
+    sh:property [ sh:path rdfs:label ; sh:uniqueLang true ; sh:minCount 2 ] ;
+    sh:property [ sh:path petro:defaultForVariable ; sh:class petro:Variable ; sh:maxCount 1 ] ;
+    sh:property [ sh:path petro:defaultValue ; sh:maxCount 1 ] ;
+    sh:sparql [
+        sh:message "Default assumption must set either one variable with a value or one situation." ;
+        sh:prefixes petro: ;
+        sh:select """
+            SELECT $this WHERE {
+                OPTIONAL { $this petro:defaultForVariable ?v }
+                OPTIONAL { $this petro:defaultValue ?x }
+                OPTIONAL { $this petro:defaultSituation ?sit }
+                FILTER ( (BOUND(?v) != BOUND(?x)) || (BOUND(?v) = BOUND(?sit)) )
+            }""" ;
+    ] .
 
 petro: sh:declare [ sh:prefix "petro" ; sh:namespace "https://eunnamahn.github.io/petro-ontology-rag/ontology#"^^xsd:anyURI ] .

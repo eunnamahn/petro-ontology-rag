@@ -23,21 +23,22 @@ PILOT = load("pilot_v0.jsonl")
 TEXTBOOK = load("textbook_v1.jsonl")
 
 
-def test_handcalc_reference_does_not_import_petropi():
+@pytest.mark.parametrize("script", ["reference_handcalc", "pi_label_rules", "language_parity",
+                                    "make_pilot_v0", "make_textbook_v1"])
+def test_gold_is_computed_without_the_system_under_evaluation(script):
+    """Labels, reference values and the generators import nothing from the package."""
     import ast
-    tree = ast.parse((ROOT / "scripts" / "reference_handcalc.py").read_text(encoding="utf-8"))
+    tree = ast.parse((ROOT / "scripts" / f"{script}.py").read_text(encoding="utf-8"))
     mods = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
     mods |= {n.module or "" for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
     assert not any(m.split(".")[0] in {"petropi", "pint", "rdflib", "owlready2"} for m in mods), mods
 
 
-@pytest.mark.parametrize("it", [i for i in PILOT if i["expected_behavior"] == "compute"],
-                         ids=lambda i: i["qid"])
-def test_pilot_gold_matches_independent_handcalc(it):
-    """The development set is system-generated; this cross-check is what keeps it honest."""
-    # gold values are stored rounded to 4 decimals
+@pytest.mark.parametrize("it", [i for i in PILOT if i["gold_equation"]], ids=lambda i: i["qid"])
+def test_rule_table_reference_matches_the_named_handcalc_function(it):
+    """Two code paths of the independent gold: the labeller's bracket and the per-equation functions."""
     assert gold_value(it["gold_equation"], it["gold_inputs"]) == \
-        pytest.approx(it["gold_answer"]["value"], rel=1e-3, abs=5e-5)
+        pytest.approx(it["references"][0]["value"], rel=1e-5)
 
 
 def test_textbook_set_composition():

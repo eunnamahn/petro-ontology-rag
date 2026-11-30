@@ -28,6 +28,22 @@ def test_conversions(v, u, canon, expected):
     assert to_canonical(v, u, canon) == pytest.approx(expected, rel=1e-3)
 
 
+@pytest.mark.parametrize("unit", ["STB/day/psi", "STB/d/psi", "STB/D/psi", "STB/day-psi", "STB/day·psi",
+                                  "STB/(day·psi)", "STB/(d-psi)", "bbl/D/psi", "BOPD/psi", "bpd/psi"])
+def test_productivity_index_notations_all_mean_the_same(unit):
+    """A reply must not be scored as wrong for writing the unit another way."""
+    assert to_canonical(2.5, unit, "stock_tank_barrel/day/psi") == pytest.approx(2.5)
+
+
+@pytest.mark.parametrize("v,u,canon,expected", [
+    (100, "STB/D", "stock_tank_barrel/day", 100), (100, "BOPD", "stock_tank_barrel/day", 100),
+    (50, "md-ft", "millidarcy*foot", 50), (50, "md·ft/cp", "millidarcy*foot/centipoise", 50),
+    (0.05, "D", "millidarcy", 50), (0.0012, "Pa·s", "centipoise", 1.2), (1.2, "mPa·s", "centipoise", 1.2),
+])
+def test_joined_units_and_the_two_meanings_of_d(v, u, canon, expected):
+    assert to_canonical(v, u, canon) == pytest.approx(expected, rel=1e-6)
+
+
 def test_dimension_mismatch_raises():
     with pytest.raises(pint.DimensionalityError):
         to_canonical(30, "psi", "foot")

@@ -27,14 +27,24 @@ def test_clean_inputs_pass():
     ({"S": (None, "")}, FailureCode.MISSING_VAR),
     ({"h": (30, "psi")}, FailureCode.UNIT_MISMATCH),
     ({"h": (30, "furlongz")}, FailureCode.UNIT_MISMATCH),
-    ({"k": (5e6, "md")}, FailureCode.OUT_OF_RANGE),
-    ({"Bo": (0.5, "")}, FailureCode.OUT_OF_RANGE),
     ({"re": (0.2, "ft")}, FailureCode.NONPHYSICAL),
     ({"mu": (-1, "cP")}, FailureCode.NONPHYSICAL),
 ])
 def test_each_failure_code(over, code):
     vr = validate(SS, inputs(**over))
     assert not vr.passed and code in codes(vr)
+
+
+@pytest.mark.parametrize("over,symbol", [({"k": (5e6, "md")}, "k"), ({"Bo": (0.5, "")}, "Bo"),
+                                         ({"S": (-7.2, "")}, "S"), ({"rw": (3, "ft")}, "rw")])
+def test_screening_bounds_caution_and_never_refuse(over, symbol):
+    """The numeric bounds of the ontology have no published source (label rules, section 5)."""
+    vr = validate(SS, inputs(**over))
+    assert vr.passed and [c.symbol for c in vr.cautions] == [symbol]
+    assert vr.cautions[0].source is None and "no published source" in vr.cautions[0].message
+    out = run("EQ_PI_RADIAL_SS", inputs(**over))
+    assert out.status == "computed" and any(line.startswith("caution:") for line in out.log)
+    assert validate(SS, inputs()).cautions == []
 
 
 @pytest.mark.parametrize("ctx", [
@@ -89,6 +99,7 @@ def test_pressure_below_bubble_point_implies_two_phase():
     below = run("EQ_RATE_FROM_PI", base + [ExtractedInput(symbol="Pb", value=2400, unit="psi")])
     assert below.status == "abstained"
     assert {f.code.value for f in below.validation.failures} == {"ASSUMPTION_VIOLATED"}
+    assert "below the bubble point" in below.validation.failures[0].message  # derived, not stated
     mpa = run("EQ_RATE_FROM_PI", base + [ExtractedInput(symbol="Pb", value=15, unit="MPa")])
     assert mpa.status == "abstained"  # 15 MPa = 2176 psi, still above pwf 1900 psi
     ok = run("EQ_RATE_FROM_PI", base + [ExtractedInput(symbol="Pb", value=1500, unit="psi")])
