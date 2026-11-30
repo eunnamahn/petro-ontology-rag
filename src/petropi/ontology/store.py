@@ -23,15 +23,24 @@ class OntologyStore:
 
     def cq(self, name: str, **bindings: Any) -> list[dict[str, Any]]:
         """Run ontology/cq/<name>*.rq with variables bound by keyword (str -> Literal, URIRef kept)."""
-        matches = sorted((self.root / "cq").glob(f"{name}*.rq"))
-        if len(matches) != 1:
-            raise KeyError(f"expected one CQ file for {name!r}, found {len(matches)}")
         init = {k: v if isinstance(v, URIRef) else Literal(v) for k, v in bindings.items()}
-        rows = self.graph.query(matches[0].read_text(encoding="utf-8"), initBindings=init)
-        return [{str(k): _py(v) for k, v in row.asdict().items()} for row in rows]
+        return rows_of(self.graph.query(cq_text(name, self.root), initBindings=init))
 
     def local(self, uri: URIRef | str) -> str:
         return str(uri).split("#")[-1]
+
+
+def cq_text(name: str, root: Path = ONTOLOGY_DIR) -> str:
+    """Text of the one file ontology/cq/<name>*.rq."""
+    matches = sorted((root / "cq").glob(f"{name}*.rq"))
+    if len(matches) != 1:
+        raise KeyError(f"expected one CQ file for {name!r}, found {len(matches)}")
+    return matches[0].read_text(encoding="utf-8")
+
+
+def rows_of(result: Any) -> list[dict[str, Any]]:
+    """Rows of a SELECT result as dicts of Python values. IRIs stay URIRef; unbound variables are left out."""
+    return [{str(k): _py(v) for k, v in row.asdict().items()} for row in result]
 
 
 def _py(v: Any) -> Any:

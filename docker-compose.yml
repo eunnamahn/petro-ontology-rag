@@ -1,6 +1,10 @@
-# Week 2: Neo4j with neosemantics (n10s). API and Ollama services are added in week 4.
-# Start: docker compose up -d neo4j   then   python scripts/load_neo4j.py
-# Browser: http://localhost:7474  (user neo4j / password from NEO4J_PASSWORD, default petropi-dev)
+# Two optional views of the ontology. Neither is needed to run the tests or the calculation.
+#
+# neo4j   property-graph view (Neo4j with neosemantics, n10s)
+#         Start: docker compose up -d neo4j   then   python scripts/load_neo4j.py
+#         Browser: http://localhost:7474  (user neo4j / password from NEO4J_PASSWORD, default petropi-dev)
+# fuseki  SPARQL endpoint, read-only (Apache Jena Fuseki): http://localhost:3030/petro/sparql
+#         Start: docker compose up -d --build --wait fuseki   then   python -m petropi.ontology.endpoint
 services:
   neo4j:
     image: neo4j:5.26-community
@@ -17,6 +21,27 @@ services:
       test: ["CMD-SHELL", "cypher-shell -u neo4j -p $${NEO4J_PASSWORD:-petropi-dev} 'RETURN 1' || exit 1"]
       interval: 5s
       retries: 30
+
+  fuseki:
+    build:
+      context: docker/fuseki
+    ports:
+      - "127.0.0.1:3030:3030"
+    volumes:
+      - ./ontology:/fuseki/ontology:ro
+    healthcheck:
+      # The image has no curl or wget, so "ASK {}" is sent to the endpoint over bash's /dev/tcp.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/3030 &&
+          printf 'GET /petro/sparql?query=ASK%%7B%%7D HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 &&
+          head -n 1 <&3 | grep -q ' 200'
+      interval: 3s
+      timeout: 5s
+      retries: 40
 
 volumes:
   neo4j-data:

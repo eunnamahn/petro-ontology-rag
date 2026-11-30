@@ -1,4 +1,4 @@
-.PHONY: test lint bench
+.PHONY: test lint bench endpoint
 
 test:
 	python -m pytest -q
@@ -8,3 +8,7 @@ lint:
 
 bench:
 	python scripts/make_pilot_v0.py > benchmark/pilot_v0.jsonl
+
+endpoint:
+	docker compose up -d --build --wait fuseki
+	python -m petropi.ontology.endpoint
