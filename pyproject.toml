@@ -12,6 +12,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5", "mypy>=1.10"]
 ontology = ["pyshacl>=0.26", "owlready2>=0.46", "neo4j>=5.20"]
+agent = ["mcp>=1.30"]  # MCP server over the guarded tools; tested with 1.30 and 2.3
 rag = ["sentence-transformers>=3", "qdrant-client>=1.9", "langgraph>=0.2"]
 demo = ["streamlit>=1.35"]
 

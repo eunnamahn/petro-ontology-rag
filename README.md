@@ -13,10 +13,10 @@ the system returns no number and says what is wrong or what it needs to be told.
 > **Status, 30 Nov 2026.** Working: the deterministic core, the ontology and its quality gates, a
 > Neo4j view, a development benchmark, four comparison arms plus the proposed system, and an
 > evaluation harness that runs on GitHub Actions, with four-class labels that follow a cited rule
-> table and questions in English and Korean. In progress: a second equation family (PVT
-> correlations), an MCP server and a LangGraph agent over the same tools. **No result is claimed
-> yet.** Development-set runs exist and have so far been used to debug the benchmark and the scorer
-> (see "Honest limits").
+> table and questions in English and Korean, and an MCP server that exposes the guarded tools. In
+> progress: a second equation family (PVT correlations) and a LangGraph agent over the same tools.
+> **No result is claimed yet.** Development-set runs exist and have so far been used to debug the
+> benchmark and the scorer (see "Honest limits").
 
 ## How an answer is produced
 
@@ -48,7 +48,8 @@ run("EQ_PI_RADIAL_SS", inputs[:-1]).status         # "abstained": MISSING_VAR (s
 Failure codes: `MISSING_VAR`, `UNIT_MISMATCH`, `NONPHYSICAL`, `ASSUMPTION_VIOLATED`,
 `UNKNOWN_EQUATION`, `NO_APPLICABLE_EQUATION`, and `OUT_OF_RANGE` for hard limits that a source
 states (this family has none). The numeric bounds of the variables are screening bounds without a
-published source: a value outside them is computed and flagged with a caution, not refused.
+published source: a value outside them is computed and flagged with a caution, not refused. A value
+or a result that is not a finite number (NaN, infinity, an overflow) is refused as `NONPHYSICAL`.
 
 ## Ontology
 
@@ -125,6 +126,49 @@ python scripts/analyze_results.py <directory with the <arm>.jsonl files>   # tab
 The `baselines` workflow (Actions tab) does the same with a repository secret and stores every
 reply on the `baseline-results` branch.
 
+## MCP server
+
+The same guarded path is available to any MCP client (a chat application, an agent framework) as
+tools over stdio. The server holds no model and makes no network call, and every tool only reads.
+
+```bash
+pip install -e ".[agent]"            # the mcp package, 1.30 or later (1.x and 2.x both work)
+python -m petropi.agent.mcp_server   # speaks MCP on stdin and stdout
+```
+
+Client configuration, with the Python of the environment where the package is installed:
+
+```json
+{"mcpServers": {"petro-ontology-rag": {"command": "python", "args": ["-m", "petropi.agent.mcp_server"]}}}
+```
+
+| Tool | What it returns |
+| --- | --- |
+| `list_vocabulary` | Variables with English and Korean names and canonical units, the situation axes, the computable quantities |
+| `find_equations` | Equations for a target, each marked compatible or not with the stated situation |
+| `describe_equation` | Inputs, required situation, every condition checked before evaluation (as sentences), cited source |
+| `select_equation` | The deterministic choice, or what has to be asked first; under policy `declare`, the declared defaults it applied |
+| `check_applicability` | The checks without the calculation: failures with codes, cautions |
+| `compute` | One named equation: a value with its log and source, or `abstained` with failure codes |
+| `solve` | Select, check and compute in one call: `computed`, `needs_input` (with the question to ask) or `refused` (with the reason) |
+| `sparql_select` | Read-only SPARQL over the ontology: SELECT and ASK only, no FROM or SERVICE |
+
+What these tools add to a calculator is the part before the number. A value is returned only after
+the checks pass; otherwise the caller gets failure codes or the question to ask, never a best
+guess. Every value carries the equation's citation and says whether a person has confirmed the cited
+page (`verified`) or an AI tool read it (`tool_read`). The catalog is narrow (two quantities, six
+equations): the server is about refusing correctly, not about coverage.
+
+The server does not see the question. It trusts the client to pass the values and the situation
+that the question states, and nothing else; a client that fills in a missing value itself defeats
+the check. (In the evaluation this step is the extraction of arm P, and its errors are counted
+separately.) What the server can see, it is strict about: a symbol outside the vocabulary, a
+quantity given twice, a value that is not a finite number or an unknown situation value comes back
+as `BAD_ARGUMENTS`. The argument schema lists the symbols and situation values of the ontology, so
+a client knows them before its first call. A test runs `solve` on every graded development item
+under both policies and requires an acceptable reply with no invalid execution
+(`tests/test_agent_tools.py`).
+
 ## Modules
 
 | Module | Role |
@@ -139,12 +183,13 @@ reply on the `baseline-results` branch.
 | `baselines/proposed.py` | Arm P: extraction prompt built from the ontology vocabulary, deterministic selection with two default policies (ask, declare), guarded execution. |
 | `baselines/scoring.py` | Response classes, verdicts against four-class labels, three readings of invalid execution, item-level counts with exact intervals, McNemar's exact test. |
 | `scripts/pi_label_rules.py`, `scripts/language_parity.py` | Labels and reference values from the rule table; check that the two language versions of a question carry the same numbers and units. Neither imports the package. |
+| `agent/tools.py`, `agent/mcp_server.py` | The guarded path as JSON-in, JSON-out tools, and the MCP server (stdio) that exposes them. |
 | `cards/` | One formula card per equation, citing equation number and page only. |
 
 ## Run
 
 ```bash
-pip install -e ".[dev,ontology]"
+pip install -e ".[dev,ontology,agent]"
 make test          # OWL tests need Java 17; Neo4j tests need NEO4J_URI
 make lint
 make bench         # regenerate the development benchmark
@@ -168,4 +213,7 @@ make bench         # regenerate the development benchmark
   pages were read by an AI tool and are marked `tool_read` in the ontology until the author has
   confirmed them. No textbook or journal text is stored in this repository or used as a retrieval
   corpus.
+- **Contradictory input.** The rule table refuses a question that states two different values for
+  one quantity (rule S4). The validator does not check this yet: when an extraction lists a symbol
+  twice, the last entry is used. The MCP tools refuse such input at their boundary.
 - **Naming.** The Python package is `petropi` (the repository was renamed).
