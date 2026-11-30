@@ -85,9 +85,11 @@ def test_a_value_outside_a_screening_range_is_computed_with_a_caution():
     assert checked["passed"] and checked["cautions"] and not checked["failures"]
 
 
-def test_a_target_outside_the_catalog_is_refused_not_an_error():
-    result = T.solve("Bg", WELL, STEADY)
+def test_a_quantity_no_equation_produces_is_refused_and_one_without_a_symbol_is_a_bad_argument():
+    result = T.solve("k", WELL, STEADY)  # a symbol of the vocabulary that nothing computes
     assert result["status"] == "refused" and "NO_APPLICABLE_EQUATION" in result["reason"]
+    outside = T.solve("Bg", WELL, STEADY)  # not a symbol: nothing of the argument is used
+    assert outside["error"].startswith("BAD_ARGUMENTS: target must be a symbol")
 
 
 def test_describe_equation_lists_the_conditions_that_are_checked():
@@ -96,7 +98,8 @@ def test_describe_equation_lists_the_conditions_that_are_checked():
     assert "bubble-point pressure" in texts and "below the reservoir pressure" in texts
     assert {c["rule"] for c in d["conditions"]} >= {"S1", "P1", "S5"}
     assert d["requires"] == {"phase": "single_phase_oil"}
-    assert T.describe_equation("EQ_NOPE")["error"].startswith("UNKNOWN_EQUATION")
+    unknown = T.describe_equation("EQ_NOPE")
+    assert unknown["error"].startswith("UNKNOWN_EQUATION") and "EQ_NOPE" not in json.dumps(unknown)
 
 
 def test_find_equations_marks_what_contradicts_the_stated_situation():
@@ -104,7 +107,8 @@ def test_find_equations_marks_what_contradicts_the_stated_situation():
     by_id = {e["eq_id"]: e for e in found["equations"]}
     assert by_id["EQ_PI_RADIAL_PSS_AVG"]["compatible"]
     assert by_id["EQ_PI_RADIAL_SS"]["conflicts"] == ["flow_regime"]
-    assert T.find_equations("Z")["equations"] == [] and "no equation" in T.find_equations("Z")["note"]
+    assert T.find_equations("k")["equations"] == [] and "no equation" in T.find_equations("k")["note"]
+    assert T.find_equations("Z")["error"].startswith("BAD_ARGUMENTS")
 
 
 def test_select_equation_reports_what_is_open_and_which_defaults_exist():
@@ -154,7 +158,9 @@ def test_an_unknown_equation_is_never_evaluated():
     out = T.compute("EQ_MADE_UP", WELL)
     assert out["status"] == "abstained" and out["value"] is None and out["source"] is None
     assert out["failures"][0]["code"] == "UNKNOWN_EQUATION"
-    assert T.check_applicability("EQ_MADE_UP", WELL)["passed"] is False
+    checked = T.check_applicability("EQ_MADE_UP", WELL)
+    assert checked["passed"] is False and checked["failures"][0]["code"] == "UNKNOWN_EQUATION"
+    assert "EQ_MADE_UP" not in json.dumps([out, checked])  # the id is not repeated in a result
 
 
 def test_sparql_runs_select_and_ask_on_the_ontology_only():
