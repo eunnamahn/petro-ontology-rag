@@ -1,0 +1,22 @@
+# Fuseki configuration: the ontology as a read-only dataset at /petro.
+# Syntax: https://jena.apache.org/documentation/fuseki2/fuseki-configuration.html
+
+PREFIX :        <#>
+PREFIX fuseki:  <http://jena.apache.org/fuseki#>
+PREFIX ja:      <http://jena.hpl.hp.com/2005/11/Assembler#>
+PREFIX rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+
+# Query and graph-store read only. No update, upload or graph-store write endpoint is declared,
+# so nothing sent to the server can change the data.
+:service rdf:type fuseki:Service ;
+    fuseki:name "petro" ;
+    fuseki:endpoint [ fuseki:operation fuseki:query ; fuseki:name "sparql" ] ;
+    fuseki:endpoint [ fuseki:operation fuseki:query ; fuseki:name "query" ] ;
+    fuseki:endpoint [ fuseki:operation fuseki:gsp_r ; fuseki:name "data" ] ;
+    fuseki:dataset :dataset .
+
+# In-memory dataset filled at start from the two files the Python store reads
+# (petropi.ontology.store.DEFAULT_FILES). docker-compose.yml mounts the directory read-only.
+:dataset rdf:type ja:MemoryDataset ;
+    ja:data <file:///fuseki/ontology/petro_core.ttl> ;
+    ja:data <file:///fuseki/ontology/equations_pi.ttl> .
