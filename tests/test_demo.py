@@ -194,8 +194,8 @@ def test_a_situation_outside_every_equation_is_refused_with_the_reason_per_equat
     assert not app.metric and not app.success
     # the reported reason names one equation only, so the screen points at the table instead
     assert not any(m.startswith("**Reported reason**") for m in values_of(app.markdown))
-    assert any(c.startswith("No equation for this quantity is declared for the stated situation.")
-               for c in values_of(app.caption))
+    assert ("None of the equations for this quantity can be used with what is stated. "
+            "The table below says why for each one.") in values_of(app.caption)
     (table,) = values_of(app.table)
     rows = {equation: (row["Declared for"], row["With what is stated"])
             for equation, row in table.iterrows()}

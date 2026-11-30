@@ -162,8 +162,8 @@ def show_refusal(call: dict[str, Any], result: dict[str, Any]) -> None:
     st.error(f"No number. {headline}")
     if "outside every equation" in result["reason"]:
         # the reported reason names only the first equation that was checked: the table has them all
-        st.caption("No equation for this quantity is declared for the stated situation. "
-                   "The table below says what each one requires.")
+        st.caption("None of the equations for this quantity can be used with what is stated. "
+                   "The table below says why for each one.")
         return
     st.markdown(f"**Reported reason** {result['reason']}")
     if result.get("source"):
