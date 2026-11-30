@@ -1,4 +1,4 @@
-.PHONY: test lint bench endpoint
+.PHONY: test lint bench endpoint demo
 
 test:
 	python -m pytest -q
@@ -12,3 +12,6 @@ bench:
 endpoint:
 	docker compose up -d --build --wait fuseki
 	python -m petropi.ontology.endpoint
+
+demo:
+	streamlit run src/petropi/demo/app.py
