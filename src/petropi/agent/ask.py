@@ -26,7 +26,7 @@ DEFAULT_MODEL = "claude-haiku-5-5"
 def load_env(path: Path | None = None) -> None:
     env = path or Path.cwd() / ".env"
     if env.exists():
-        for line in env.read_text().splitlines():
+        for line in env.read_text(encoding="utf-8-sig").splitlines():  # a byte-order mark is skipped
             if "=" in line and not line.lstrip().startswith("#"):
                 key, value = line.split("=", 1)
                 os.environ.setdefault(key.strip(), value.strip().strip('"'))

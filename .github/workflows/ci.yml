@@ -18,6 +18,20 @@ jobs:
       - run: python -m petropi.ontology.shacl_check  # ontology quality gates
       - run: python -m pytest -q
 
+  hosted-demo:  # the demo screen as a hosted copy runs it: its requirements file only, package not installed
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -r src/petropi/demo/requirements.txt
+      - run: python scripts/check_hosted_demo.py
+
   neo4j:
     runs-on: ubuntu-latest
     services:
