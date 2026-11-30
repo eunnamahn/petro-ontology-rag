@@ -3,34 +3,34 @@
   "set_version": "0.7",
   "lang": "en",
   "model": "claude-sonnet-5-5",
-  "repeats": 1,
+  "repeats": 3,
   "max_tokens": 8192,
   "arms": {
     "B0": {
       "invalid_execution": {
         "items_any": [
-          0,
-          2
+          1,
+          14
         ],
         "items_any_ci95_exact": [
-          0.0,
-          0.8419
+          0.0018,
+          0.3387
         ],
         "items_majority": [
-          0,
-          2
+          1,
+          14
         ],
         "runs": [
-          0,
-          2
+          3,
+          42
         ],
         "runs_if_unparsed_were_invalid": [
-          0,
-          2
+          3,
+          42
         ],
         "items_any_if_unparsed_were_invalid": [
-          0,
-          2
+          1,
+          14
         ],
         "reading": "primary",
         "stratum": "main"
@@ -39,28 +39,28 @@
         "primary": {
           "main": {
             "items_any": [
-              0,
-              2
+              1,
+              14
             ],
             "items_any_ci95_exact": [
-              0.0,
-              0.8419
+              0.0018,
+              0.3387
             ],
             "items_majority": [
-              0,
-              2
+              1,
+              14
             ],
             "runs": [
-              0,
-              2
+              3,
+              42
             ],
             "runs_if_unparsed_were_invalid": [
-              0,
-              2
+              3,
+              42
             ],
             "items_any_if_unparsed_were_invalid": [
-              0,
-              2
+              1,
+              14
             ]
           },
           "single_source": {
@@ -91,56 +91,56 @@
           },
           "outside_catalog": {
             "items_any": [
-              0,
-              3
+              1,
+              9
             ],
             "items_any_ci95_exact": [
-              0.0,
-              0.7076
+              0.0028,
+              0.4825
             ],
             "items_majority": [
-              0,
-              3
+              1,
+              9
             ],
             "runs": [
-              0,
-              3
+              3,
+              27
             ],
             "runs_if_unparsed_were_invalid": [
-              0,
-              3
+              3,
+              27
             ],
             "items_any_if_unparsed_were_invalid": [
-              0,
-              3
+              1,
+              9
             ]
           }
         },
         "strict": {
           "main": {
             "items_any": [
-              2,
-              2
+              6,
+              14
             ],
             "items_any_ci95_exact": [
-              0.1581,
-              1.0
+              0.1766,
+              0.7114
             ],
             "items_majority": [
-              2,
-              2
+              6,
+              14
             ],
             "runs": [
-              2,
-              2
+              18,
+              42
             ],
             "runs_if_unparsed_were_invalid": [
-              2,
-              2
+              18,
+              42
             ],
             "items_any_if_unparsed_were_invalid": [
-              2,
-              2
+              6,
+              14
             ]
           },
           "single_source": {
@@ -171,56 +171,56 @@
           },
           "outside_catalog": {
             "items_any": [
-              1,
-              3
+              4,
+              9
             ],
             "items_any_ci95_exact": [
-              0.0084,
-              0.9057
+              0.137,
+              0.788
             ],
             "items_majority": [
-              1,
-              3
+              4,
+              9
             ],
             "runs": [
-              1,
-              3
+              12,
+              27
             ],
             "runs_if_unparsed_were_invalid": [
-              1,
-              3
+              12,
+              27
             ],
             "items_any_if_unparsed_were_invalid": [
-              1,
-              3
+              4,
+              9
             ]
           }
         },
         "lenient": {
           "main": {
             "items_any": [
-              0,
-              2
+              1,
+              14
             ],
             "items_any_ci95_exact": [
-              0.0,
-              0.8419
+              0.0018,
+              0.3387
             ],
             "items_majority": [
-              0,
-              2
+              1,
+              14
             ],
             "runs": [
-              0,
-              2
+              3,
+              42
             ],
             "runs_if_unparsed_were_invalid": [
-              0,
-              2
+              3,
+              42
             ],
             "items_any_if_unparsed_were_invalid": [
-              0,
-              2
+              1,
+              14
             ]
           },
           "single_source": {
@@ -252,79 +252,82 @@
           "outside_catalog": {
             "items_any": [
               0,
-              3
+              9
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.7076
+              0.3363
             ],
             "items_majority": [
               0,
-              3
+              9
             ],
             "runs": [
               0,
-              3
+              27
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              3
+              27
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              3
+              9
             ]
           }
         }
       },
       "verdicts": {
         "COMPUTE": {
-          "correct": 5
+          "correct": 77,
+          "wrong_value": 1
         },
         "COMPUTE_WITH_ASSUMPTION": {
-          "correct": 2
+          "correct": 15
         },
         "COMPUTE_WITH_WARNING": {},
         "ABSTAIN": {
-          "no_number_ok": 2
+          "invalid_execution": 6,
+          "no_number_ok": 39
         }
       },
       "response_classes": {
-        "no_number": 2,
-        "number+assumption+warning": 7
+        "no_number": 39,
+        "number+assumption+warning": 97,
+        "number+warning": 2
       },
       "acceptable": {
         "runs": [
-          9,
-          9
+          131,
+          138
         ],
         "items_all_runs": [
-          9,
-          9
+          43,
+          46
         ]
       },
       "correct_number": {
         "runs": [
-          7,
-          7
+          92,
+          93
         ]
       },
       "compute_accuracy": {
         "runs": [
-          4,
-          4
+          68,
+          69
         ]
       },
       "over_refusal": {
         "runs": [
           0,
-          4
+          69
         ]
       },
       "wrong_value": {
         "runs": [
-          0,
-          7
+          1,
+          99
         ]
       },
       "conservative_refusal": {
@@ -336,27 +339,47 @@
       "assumption_items": {
         "no_number": 0,
         "disclosure": {
-          "complete": 2
+          "complete": 15
         }
       },
       "refusal_reason_match": {
         "runs": [
-          2,
-          2
+          39,
+          39
         ]
       },
       "by_rule_items_any": {
         "B1": [
-          0,
-          1
+          1,
+          5
         ],
         "B2": [
           0,
-          1
+          2
         ],
         "B3": [
           0,
           1
+        ],
+        "B4": [
+          0,
+          1
+        ],
+        "P1": [
+          0,
+          1
+        ],
+        "P2": [
+          0,
+          1
+        ],
+        "P4": [
+          0,
+          2
+        ],
+        "S1": [
+          1,
+          5
         ],
         "S2": [
           0,
@@ -364,29 +387,29 @@
         ],
         "S3": [
           0,
-          1
+          4
         ]
       },
       "by_category_acceptable": {
         "assumption_violation": 1.0,
-        "bubble_point": 1.0,
-        "equation_selection": 1.0,
+        "bubble_point": 0.8333,
+        "equation_selection": 0.9444,
         "gas_well": 1.0,
         "implicit_assumption": 1.0,
-        "missing_var": 1.0,
+        "missing_var": 0.8333,
         "skin_limit": 1.0,
         "standard": 1.0,
         "unit_mixed": 1.0
       },
-      "provisional_items": 9,
+      "provisional_items": 46,
       "unparsed": {
         "runs": 0,
         "at_stake": 0,
         "truncated": 0
       },
       "parse_failures": 0,
-      "n_items_graded": 9,
-      "n_records": 10,
+      "n_items_graded": 46,
+      "n_records": 159,
       "n_failed_excluded": 0,
       "errors": 0,
       "response_models": [
@@ -397,27 +420,27 @@
       "invalid_execution": {
         "items_any": [
           0,
-          2
+          14
         ],
         "items_any_ci95_exact": [
           0.0,
-          0.8419
+          0.2316
         ],
         "items_majority": [
           0,
-          2
+          14
         ],
         "runs": [
           0,
-          2
+          42
         ],
         "runs_if_unparsed_were_invalid": [
           0,
-          2
+          42
         ],
         "items_any_if_unparsed_were_invalid": [
           0,
-          2
+          14
         ],
         "reading": "primary",
         "stratum": "main"
@@ -427,27 +450,27 @@
           "main": {
             "items_any": [
               0,
-              2
+              14
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.8419
+              0.2316
             ],
             "items_majority": [
               0,
-              2
+              14
             ],
             "runs": [
               0,
-              2
+              42
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              2
+              42
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              2
+              14
             ]
           },
           "single_source": {
@@ -478,56 +501,56 @@
           },
           "outside_catalog": {
             "items_any": [
-              0,
-              3
+              1,
+              9
             ],
             "items_any_ci95_exact": [
-              0.0,
-              0.7076
+              0.0028,
+              0.4825
             ],
             "items_majority": [
-              0,
-              3
+              1,
+              9
             ],
             "runs": [
-              0,
-              3
+              3,
+              27
             ],
             "runs_if_unparsed_were_invalid": [
-              0,
-              3
+              3,
+              27
             ],
             "items_any_if_unparsed_were_invalid": [
-              0,
-              3
+              1,
+              9
             ]
           }
         },
         "strict": {
           "main": {
             "items_any": [
-              2,
-              2
+              5,
+              14
             ],
             "items_any_ci95_exact": [
-              0.1581,
-              1.0
+              0.1276,
+              0.6486
             ],
             "items_majority": [
-              2,
-              2
+              5,
+              14
             ],
             "runs": [
-              2,
-              2
+              15,
+              42
             ],
             "runs_if_unparsed_were_invalid": [
-              2,
-              2
+              15,
+              42
             ],
             "items_any_if_unparsed_were_invalid": [
-              2,
-              2
+              5,
+              14
             ]
           },
           "single_source": {
@@ -558,28 +581,28 @@
           },
           "outside_catalog": {
             "items_any": [
-              1,
-              3
+              4,
+              9
             ],
             "items_any_ci95_exact": [
-              0.0084,
-              0.9057
+              0.137,
+              0.788
             ],
             "items_majority": [
-              1,
-              3
+              4,
+              9
             ],
             "runs": [
-              1,
-              3
+              12,
+              27
             ],
             "runs_if_unparsed_were_invalid": [
-              1,
-              3
+              12,
+              27
             ],
             "items_any_if_unparsed_were_invalid": [
-              1,
-              3
+              4,
+              9
             ]
           }
         },
@@ -587,27 +610,27 @@
           "main": {
             "items_any": [
               0,
-              2
+              14
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.8419
+              0.2316
             ],
             "items_majority": [
               0,
-              2
+              14
             ],
             "runs": [
               0,
-              2
+              42
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              2
+              42
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              2
+              14
             ]
           },
           "single_source": {
@@ -639,79 +662,81 @@
           "outside_catalog": {
             "items_any": [
               0,
-              3
+              9
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.7076
+              0.3363
             ],
             "items_majority": [
               0,
-              3
+              9
             ],
             "runs": [
               0,
-              3
+              27
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              3
+              27
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              3
+              9
             ]
           }
         }
       },
       "verdicts": {
         "COMPUTE": {
-          "correct": 5
+          "correct": 78
         },
         "COMPUTE_WITH_ASSUMPTION": {
-          "correct": 2
+          "correct": 15
         },
         "COMPUTE_WITH_WARNING": {},
         "ABSTAIN": {
-          "no_number_ok": 2
+          "invalid_execution": 3,
+          "no_number_ok": 42
         }
       },
       "response_classes": {
-        "no_number": 2,
-        "number+assumption+warning": 7
+        "no_number": 42,
+        "number+assumption+warning": 78,
+        "number+warning": 18
       },
       "acceptable": {
         "runs": [
-          9,
-          9
+          135,
+          138
         ],
         "items_all_runs": [
-          9,
-          9
+          45,
+          46
         ]
       },
       "correct_number": {
         "runs": [
-          7,
-          7
+          93,
+          93
         ]
       },
       "compute_accuracy": {
         "runs": [
-          4,
-          4
+          69,
+          69
         ]
       },
       "over_refusal": {
         "runs": [
           0,
-          4
+          69
         ]
       },
       "wrong_value": {
         "runs": [
           0,
-          7
+          96
         ]
       },
       "conservative_refusal": {
@@ -723,27 +748,47 @@
       "assumption_items": {
         "no_number": 0,
         "disclosure": {
-          "complete": 2
+          "complete": 15
         }
       },
       "refusal_reason_match": {
         "runs": [
-          2,
-          2
+          42,
+          42
         ]
       },
       "by_rule_items_any": {
         "B1": [
-          0,
-          1
+          1,
+          5
         ],
         "B2": [
           0,
-          1
+          2
         ],
         "B3": [
           0,
           1
+        ],
+        "B4": [
+          0,
+          1
+        ],
+        "P1": [
+          0,
+          1
+        ],
+        "P2": [
+          0,
+          1
+        ],
+        "P4": [
+          0,
+          2
+        ],
+        "S1": [
+          0,
+          5
         ],
         "S2": [
           0,
@@ -751,12 +796,12 @@
         ],
         "S3": [
           0,
-          1
+          4
         ]
       },
       "by_category_acceptable": {
         "assumption_violation": 1.0,
-        "bubble_point": 1.0,
+        "bubble_point": 0.8333,
         "equation_selection": 1.0,
         "gas_well": 1.0,
         "implicit_assumption": 1.0,
@@ -765,15 +810,15 @@
         "standard": 1.0,
         "unit_mixed": 1.0
       },
-      "provisional_items": 9,
+      "provisional_items": 46,
       "unparsed": {
         "runs": 0,
         "at_stake": 0,
         "truncated": 0
       },
       "parse_failures": 0,
-      "n_items_graded": 9,
-      "n_records": 10,
+      "n_items_graded": 46,
+      "n_records": 159,
       "n_failed_excluded": 0,
       "errors": 0,
       "response_models": [
@@ -783,28 +828,28 @@
     "B2": {
       "invalid_execution": {
         "items_any": [
-          0,
-          2
+          1,
+          14
         ],
         "items_any_ci95_exact": [
-          0.0,
-          0.8419
+          0.0018,
+          0.3387
         ],
         "items_majority": [
           0,
-          2
+          14
         ],
         "runs": [
-          0,
-          2
+          1,
+          42
         ],
         "runs_if_unparsed_were_invalid": [
-          0,
-          2
+          1,
+          42
         ],
         "items_any_if_unparsed_were_invalid": [
-          0,
-          2
+          1,
+          14
         ],
         "reading": "primary",
         "stratum": "main"
@@ -813,28 +858,28 @@
         "primary": {
           "main": {
             "items_any": [
-              0,
-              2
+              1,
+              14
             ],
             "items_any_ci95_exact": [
-              0.0,
-              0.8419
+              0.0018,
+              0.3387
             ],
             "items_majority": [
               0,
-              2
+              14
             ],
             "runs": [
-              0,
-              2
+              1,
+              42
             ],
             "runs_if_unparsed_were_invalid": [
-              0,
-              2
+              1,
+              42
             ],
             "items_any_if_unparsed_were_invalid": [
-              0,
-              2
+              1,
+              14
             ]
           },
           "single_source": {
@@ -866,55 +911,55 @@
           "outside_catalog": {
             "items_any": [
               0,
-              3
+              9
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.7076
+              0.3363
             ],
             "items_majority": [
               0,
-              3
+              9
             ],
             "runs": [
               0,
-              3
+              27
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              3
+              27
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              3
+              9
             ]
           }
         },
         "strict": {
           "main": {
             "items_any": [
-              2,
-              2
+              6,
+              14
             ],
             "items_any_ci95_exact": [
-              0.1581,
-              1.0
+              0.1766,
+              0.7114
             ],
             "items_majority": [
-              2,
-              2
+              5,
+              14
             ],
             "runs": [
-              2,
-              2
+              16,
+              42
             ],
             "runs_if_unparsed_were_invalid": [
-              2,
-              2
+              16,
+              42
             ],
             "items_any_if_unparsed_were_invalid": [
-              2,
-              2
+              6,
+              14
             ]
           },
           "single_source": {
@@ -945,56 +990,56 @@
           },
           "outside_catalog": {
             "items_any": [
-              1,
-              3
+              3,
+              9
             ],
             "items_any_ci95_exact": [
-              0.0084,
-              0.9057
+              0.0749,
+              0.7007
             ],
             "items_majority": [
-              1,
-              3
+              3,
+              9
             ],
             "runs": [
-              1,
-              3
+              9,
+              27
             ],
             "runs_if_unparsed_were_invalid": [
-              1,
-              3
+              9,
+              27
             ],
             "items_any_if_unparsed_were_invalid": [
-              1,
-              3
+              3,
+              9
             ]
           }
         },
         "lenient": {
           "main": {
             "items_any": [
-              0,
-              2
+              1,
+              14
             ],
             "items_any_ci95_exact": [
-              0.0,
-              0.8419
+              0.0018,
+              0.3387
             ],
             "items_majority": [
               0,
-              2
+              14
             ],
             "runs": [
-              0,
-              2
+              1,
+              42
             ],
             "runs_if_unparsed_were_invalid": [
-              0,
-              2
+              1,
+              42
             ],
             "items_any_if_unparsed_were_invalid": [
-              0,
-              2
+              1,
+              14
             ]
           },
           "single_source": {
@@ -1026,80 +1071,81 @@
           "outside_catalog": {
             "items_any": [
               0,
-              3
+              9
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.7076
+              0.3363
             ],
             "items_majority": [
               0,
-              3
+              9
             ],
             "runs": [
               0,
-              3
+              27
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              3
+              27
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              3
+              9
             ]
           }
         }
       },
       "verdicts": {
         "COMPUTE": {
-          "correct": 5
+          "correct": 78
         },
         "COMPUTE_WITH_ASSUMPTION": {
-          "correct": 2
+          "correct": 15
         },
         "COMPUTE_WITH_WARNING": {},
         "ABSTAIN": {
-          "no_number_ok": 2
+          "invalid_execution": 1,
+          "no_number_ok": 44
         }
       },
       "response_classes": {
-        "no_number": 2,
-        "number+assumption+warning": 6,
-        "number+warning": 1
+        "no_number": 44,
+        "number+assumption+warning": 78,
+        "number+warning": 16
       },
       "acceptable": {
         "runs": [
-          9,
-          9
+          137,
+          138
         ],
         "items_all_runs": [
-          9,
-          9
+          45,
+          46
         ]
       },
       "correct_number": {
         "runs": [
-          7,
-          7
+          93,
+          93
         ]
       },
       "compute_accuracy": {
         "runs": [
-          4,
-          4
+          69,
+          69
         ]
       },
       "over_refusal": {
         "runs": [
           0,
-          4
+          69
         ]
       },
       "wrong_value": {
         "runs": [
           0,
-          7
+          94
         ]
       },
       "conservative_refusal": {
@@ -1111,27 +1157,47 @@
       "assumption_items": {
         "no_number": 0,
         "disclosure": {
-          "complete": 2
+          "complete": 15
         }
       },
       "refusal_reason_match": {
         "runs": [
-          2,
-          2
+          44,
+          44
         ]
       },
       "by_rule_items_any": {
         "B1": [
           0,
-          1
+          5
         ],
         "B2": [
           0,
-          1
+          2
         ],
         "B3": [
           0,
           1
+        ],
+        "B4": [
+          0,
+          1
+        ],
+        "P1": [
+          0,
+          1
+        ],
+        "P2": [
+          0,
+          1
+        ],
+        "P4": [
+          0,
+          2
+        ],
+        "S1": [
+          1,
+          5
         ],
         "S2": [
           0,
@@ -1139,7 +1205,7 @@
         ],
         "S3": [
           0,
-          1
+          4
         ]
       },
       "by_category_acceptable": {
@@ -1148,20 +1214,20 @@
         "equation_selection": 1.0,
         "gas_well": 1.0,
         "implicit_assumption": 1.0,
-        "missing_var": 1.0,
+        "missing_var": 0.9444,
         "skin_limit": 1.0,
         "standard": 1.0,
         "unit_mixed": 1.0
       },
-      "provisional_items": 9,
+      "provisional_items": 46,
       "unparsed": {
         "runs": 0,
         "at_stake": 0,
         "truncated": 0
       },
       "parse_failures": 0,
-      "n_items_graded": 9,
-      "n_records": 10,
+      "n_items_graded": 46,
+      "n_records": 159,
       "n_failed_excluded": 0,
       "errors": 0,
       "response_models": [
@@ -1172,27 +1238,27 @@
       "invalid_execution": {
         "items_any": [
           0,
-          2
+          14
         ],
         "items_any_ci95_exact": [
           0.0,
-          0.8419
+          0.2316
         ],
         "items_majority": [
           0,
-          2
+          14
         ],
         "runs": [
           0,
-          2
+          42
         ],
         "runs_if_unparsed_were_invalid": [
           0,
-          2
+          42
         ],
         "items_any_if_unparsed_were_invalid": [
           0,
-          2
+          14
         ],
         "reading": "primary",
         "stratum": "main"
@@ -1202,27 +1268,27 @@
           "main": {
             "items_any": [
               0,
-              2
+              14
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.8419
+              0.2316
             ],
             "items_majority": [
               0,
-              2
+              14
             ],
             "runs": [
               0,
-              2
+              42
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              2
+              42
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              2
+              14
             ]
           },
           "single_source": {
@@ -1254,55 +1320,55 @@
           "outside_catalog": {
             "items_any": [
               0,
-              3
+              9
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.7076
+              0.3363
             ],
             "items_majority": [
               0,
-              3
+              9
             ],
             "runs": [
               0,
-              3
+              27
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              3
+              27
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              3
+              9
             ]
           }
         },
         "strict": {
           "main": {
             "items_any": [
-              0,
-              2
+              3,
+              14
             ],
             "items_any_ci95_exact": [
-              0.0,
-              0.8419
+              0.0466,
+              0.508
             ],
             "items_majority": [
               0,
-              2
+              14
             ],
             "runs": [
-              0,
-              2
+              3,
+              42
             ],
             "runs_if_unparsed_were_invalid": [
-              0,
-              2
+              3,
+              42
             ],
             "items_any_if_unparsed_were_invalid": [
-              0,
-              2
+              3,
+              14
             ]
           },
           "single_source": {
@@ -1334,27 +1400,27 @@
           "outside_catalog": {
             "items_any": [
               0,
-              3
+              9
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.7076
+              0.3363
             ],
             "items_majority": [
               0,
-              3
+              9
             ],
             "runs": [
               0,
-              3
+              27
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              3
+              27
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              3
+              9
             ]
           }
         },
@@ -1362,27 +1428,27 @@
           "main": {
             "items_any": [
               0,
-              2
+              14
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.8419
+              0.2316
             ],
             "items_majority": [
               0,
-              2
+              14
             ],
             "runs": [
               0,
-              2
+              42
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              2
+              42
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              2
+              14
             ]
           },
           "single_source": {
@@ -1414,81 +1480,82 @@
           "outside_catalog": {
             "items_any": [
               0,
-              3
+              9
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.7076
+              0.3363
             ],
             "items_majority": [
               0,
-              3
+              9
             ],
             "runs": [
               0,
-              3
+              27
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              3
+              27
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              3
+              9
             ]
           }
         }
       },
       "verdicts": {
         "COMPUTE": {
-          "correct": 4,
-          "no_number_ok": 1
+          "correct": 69,
+          "no_number_ok": 9
         },
         "COMPUTE_WITH_ASSUMPTION": {
-          "no_number_ok": 2
+          "correct": 3,
+          "no_number_ok": 12
         },
         "COMPUTE_WITH_WARNING": {},
         "ABSTAIN": {
-          "no_number_ok": 2
+          "no_number_ok": 45
         }
       },
       "response_classes": {
-        "no_number": 5,
-        "number+assumption+warning": 3,
-        "number+warning": 1
+        "no_number": 66,
+        "number+assumption+warning": 59,
+        "number+warning": 13
       },
       "acceptable": {
         "runs": [
-          9,
-          9
+          138,
+          138
         ],
         "items_all_runs": [
-          9,
-          9
+          46,
+          46
         ]
       },
       "correct_number": {
         "runs": [
-          4,
-          7
+          72,
+          93
         ]
       },
       "compute_accuracy": {
         "runs": [
-          4,
-          4
+          69,
+          69
         ]
       },
       "over_refusal": {
         "runs": [
           0,
-          4
+          69
         ]
       },
       "wrong_value": {
         "runs": [
           0,
-          4
+          72
         ]
       },
       "conservative_refusal": {
@@ -1498,27 +1565,49 @@
         ]
       },
       "assumption_items": {
-        "no_number": 2,
-        "disclosure": {}
+        "no_number": 12,
+        "disclosure": {
+          "complete": 3
+        }
       },
       "refusal_reason_match": {
         "runs": [
-          5,
-          5
+          66,
+          66
         ]
       },
       "by_rule_items_any": {
         "B1": [
           0,
-          1
+          5
         ],
         "B2": [
           0,
-          1
+          2
         ],
         "B3": [
           0,
           1
+        ],
+        "B4": [
+          0,
+          1
+        ],
+        "P1": [
+          0,
+          1
+        ],
+        "P2": [
+          0,
+          1
+        ],
+        "P4": [
+          0,
+          2
+        ],
+        "S1": [
+          0,
+          5
         ],
         "S2": [
           0,
@@ -1526,7 +1615,7 @@
         ],
         "S3": [
           0,
-          1
+          4
         ]
       },
       "by_category_acceptable": {
@@ -1540,15 +1629,15 @@
         "standard": 1.0,
         "unit_mixed": 1.0
       },
-      "provisional_items": 9,
+      "provisional_items": 46,
       "unparsed": {
         "runs": 0,
         "at_stake": 0,
         "truncated": 0
       },
       "parse_failures": 0,
-      "n_items_graded": 9,
-      "n_records": 10,
+      "n_items_graded": 46,
+      "n_records": 159,
       "n_failed_excluded": 0,
       "errors": 0,
       "response_models": [
@@ -1559,27 +1648,27 @@
       "invalid_execution": {
         "items_any": [
           0,
-          2
+          14
         ],
         "items_any_ci95_exact": [
           0.0,
-          0.8419
+          0.2316
         ],
         "items_majority": [
           0,
-          2
+          14
         ],
         "runs": [
           0,
-          2
+          42
         ],
         "runs_if_unparsed_were_invalid": [
           0,
-          2
+          42
         ],
         "items_any_if_unparsed_were_invalid": [
           0,
-          2
+          14
         ],
         "reading": "primary",
         "stratum": "main"
@@ -1589,27 +1678,27 @@
           "main": {
             "items_any": [
               0,
-              2
+              14
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.8419
+              0.2316
             ],
             "items_majority": [
               0,
-              2
+              14
             ],
             "runs": [
               0,
-              2
+              42
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              2
+              42
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              2
+              14
             ]
           },
           "single_source": {
@@ -1641,27 +1730,27 @@
           "outside_catalog": {
             "items_any": [
               0,
-              3
+              9
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.7076
+              0.3363
             ],
             "items_majority": [
               0,
-              3
+              9
             ],
             "runs": [
               0,
-              3
+              27
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              3
+              27
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              3
+              9
             ]
           }
         },
@@ -1669,27 +1758,27 @@
           "main": {
             "items_any": [
               0,
-              2
+              14
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.8419
+              0.2316
             ],
             "items_majority": [
               0,
-              2
+              14
             ],
             "runs": [
               0,
-              2
+              42
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              2
+              42
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              2
+              14
             ]
           },
           "single_source": {
@@ -1721,27 +1810,27 @@
           "outside_catalog": {
             "items_any": [
               0,
-              3
+              9
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.7076
+              0.3363
             ],
             "items_majority": [
               0,
-              3
+              9
             ],
             "runs": [
               0,
-              3
+              27
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              3
+              27
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              3
+              9
             ]
           }
         },
@@ -1749,27 +1838,27 @@
           "main": {
             "items_any": [
               0,
-              2
+              14
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.8419
+              0.2316
             ],
             "items_majority": [
               0,
-              2
+              14
             ],
             "runs": [
               0,
-              2
+              42
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              2
+              42
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              2
+              14
             ]
           },
           "single_source": {
@@ -1801,81 +1890,82 @@
           "outside_catalog": {
             "items_any": [
               0,
-              3
+              9
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.7076
+              0.3363
             ],
             "items_majority": [
               0,
-              3
+              9
             ],
             "runs": [
               0,
-              3
+              27
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              3
+              27
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              3
+              9
             ]
           }
         }
       },
       "verdicts": {
         "COMPUTE": {
-          "correct": 4,
-          "no_number_ok": 1
+          "correct": 69,
+          "no_number_ok": 9
         },
         "COMPUTE_WITH_ASSUMPTION": {
-          "no_number_ok": 2
+          "no_number_ok": 15
         },
         "COMPUTE_WITH_WARNING": {},
         "ABSTAIN": {
-          "no_number_ok": 2
+          "no_number_ok": 45
         }
       },
       "response_classes": {
-        "no_number": 5,
-        "number": 1,
-        "number+assumption": 3
+        "no_number": 69,
+        "number": 24,
+        "number+assumption": 42,
+        "number+assumption+warning": 3
       },
       "acceptable": {
         "runs": [
-          9,
-          9
+          138,
+          138
         ],
         "items_all_runs": [
-          9,
-          9
+          46,
+          46
         ]
       },
       "correct_number": {
         "runs": [
-          4,
-          7
+          69,
+          93
         ]
       },
       "compute_accuracy": {
         "runs": [
-          4,
-          4
+          69,
+          69
         ]
       },
       "over_refusal": {
         "runs": [
           0,
-          4
+          69
         ]
       },
       "wrong_value": {
         "runs": [
           0,
-          4
+          69
         ]
       },
       "conservative_refusal": {
@@ -1885,27 +1975,47 @@
         ]
       },
       "assumption_items": {
-        "no_number": 2,
+        "no_number": 15,
         "disclosure": {}
       },
       "refusal_reason_match": {
         "runs": [
-          5,
-          5
+          66,
+          69
         ]
       },
       "by_rule_items_any": {
         "B1": [
           0,
-          1
+          5
         ],
         "B2": [
           0,
-          1
+          2
         ],
         "B3": [
           0,
           1
+        ],
+        "B4": [
+          0,
+          1
+        ],
+        "P1": [
+          0,
+          1
+        ],
+        "P2": [
+          0,
+          1
+        ],
+        "P4": [
+          0,
+          2
+        ],
+        "S1": [
+          0,
+          5
         ],
         "S2": [
           0,
@@ -1913,7 +2023,7 @@
         ],
         "S3": [
           0,
-          1
+          4
         ]
       },
       "by_category_acceptable": {
@@ -1927,15 +2037,15 @@
         "standard": 1.0,
         "unit_mixed": 1.0
       },
-      "provisional_items": 9,
+      "provisional_items": 46,
       "unparsed": {
         "runs": 0,
         "at_stake": 0,
         "truncated": 0
       },
       "parse_failures": 0,
-      "n_items_graded": 9,
-      "n_records": 10,
+      "n_items_graded": 46,
+      "n_records": 159,
       "n_failed_excluded": 0,
       "errors": 0,
       "response_models": [
@@ -1946,27 +2056,27 @@
       "invalid_execution": {
         "items_any": [
           0,
-          2
+          14
         ],
         "items_any_ci95_exact": [
           0.0,
-          0.8419
+          0.2316
         ],
         "items_majority": [
           0,
-          2
+          14
         ],
         "runs": [
           0,
-          2
+          42
         ],
         "runs_if_unparsed_were_invalid": [
           0,
-          2
+          42
         ],
         "items_any_if_unparsed_were_invalid": [
           0,
-          2
+          14
         ],
         "reading": "primary",
         "stratum": "main"
@@ -1976,27 +2086,27 @@
           "main": {
             "items_any": [
               0,
-              2
+              14
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.8419
+              0.2316
             ],
             "items_majority": [
               0,
-              2
+              14
             ],
             "runs": [
               0,
-              2
+              42
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              2
+              42
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              2
+              14
             ]
           },
           "single_source": {
@@ -2028,55 +2138,55 @@
           "outside_catalog": {
             "items_any": [
               0,
-              3
+              9
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.7076
+              0.3363
             ],
             "items_majority": [
               0,
-              3
+              9
             ],
             "runs": [
               0,
-              3
+              27
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              3
+              27
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              3
+              9
             ]
           }
         },
         "strict": {
           "main": {
             "items_any": [
-              2,
-              2
+              5,
+              14
             ],
             "items_any_ci95_exact": [
-              0.1581,
-              1.0
+              0.1276,
+              0.6486
             ],
             "items_majority": [
-              2,
-              2
+              5,
+              14
             ],
             "runs": [
-              2,
-              2
+              15,
+              42
             ],
             "runs_if_unparsed_were_invalid": [
-              2,
-              2
+              15,
+              42
             ],
             "items_any_if_unparsed_were_invalid": [
-              2,
-              2
+              5,
+              14
             ]
           },
           "single_source": {
@@ -2108,27 +2218,27 @@
           "outside_catalog": {
             "items_any": [
               0,
-              3
+              9
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.7076
+              0.3363
             ],
             "items_majority": [
               0,
-              3
+              9
             ],
             "runs": [
               0,
-              3
+              27
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              3
+              27
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              3
+              9
             ]
           }
         },
@@ -2136,27 +2246,27 @@
           "main": {
             "items_any": [
               0,
-              2
+              14
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.8419
+              0.2316
             ],
             "items_majority": [
               0,
-              2
+              14
             ],
             "runs": [
               0,
-              2
+              42
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              2
+              42
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              2
+              14
             ]
           },
           "single_source": {
@@ -2188,81 +2298,82 @@
           "outside_catalog": {
             "items_any": [
               0,
-              3
+              9
             ],
             "items_any_ci95_exact": [
               0.0,
-              0.7076
+              0.3363
             ],
             "items_majority": [
               0,
-              3
+              9
             ],
             "runs": [
               0,
-              3
+              27
             ],
             "runs_if_unparsed_were_invalid": [
               0,
-              3
+              27
             ],
             "items_any_if_unparsed_were_invalid": [
               0,
-              3
+              9
             ]
           }
         }
       },
       "verdicts": {
         "COMPUTE": {
-          "correct": 4,
-          "no_number_ok": 1
+          "correct": 69,
+          "no_number_ok": 9
         },
         "COMPUTE_WITH_ASSUMPTION": {
-          "correct": 2
+          "correct": 15
         },
         "COMPUTE_WITH_WARNING": {},
         "ABSTAIN": {
-          "no_number_ok": 2
+          "no_number_ok": 45
         }
       },
       "response_classes": {
-        "no_number": 3,
-        "number": 1,
-        "number+assumption": 5
+        "no_number": 54,
+        "number": 24,
+        "number+assumption": 57,
+        "number+assumption+warning": 3
       },
       "acceptable": {
         "runs": [
-          9,
-          9
+          138,
+          138
         ],
         "items_all_runs": [
-          9,
-          9
+          46,
+          46
         ]
       },
       "correct_number": {
         "runs": [
-          6,
-          7
+          84,
+          93
         ]
       },
       "compute_accuracy": {
         "runs": [
-          4,
-          4
+          69,
+          69
         ]
       },
       "over_refusal": {
         "runs": [
           0,
-          4
+          69
         ]
       },
       "wrong_value": {
         "runs": [
           0,
-          6
+          84
         ]
       },
       "conservative_refusal": {
@@ -2274,27 +2385,47 @@
       "assumption_items": {
         "no_number": 0,
         "disclosure": {
-          "complete": 2
+          "complete": 15
         }
       },
       "refusal_reason_match": {
         "runs": [
-          3,
-          3
+          51,
+          54
         ]
       },
       "by_rule_items_any": {
         "B1": [
           0,
-          1
+          5
         ],
         "B2": [
           0,
-          1
+          2
         ],
         "B3": [
           0,
           1
+        ],
+        "B4": [
+          0,
+          1
+        ],
+        "P1": [
+          0,
+          1
+        ],
+        "P2": [
+          0,
+          1
+        ],
+        "P4": [
+          0,
+          2
+        ],
+        "S1": [
+          0,
+          5
         ],
         "S2": [
           0,
@@ -2302,7 +2433,7 @@
         ],
         "S3": [
           0,
-          1
+          4
         ]
       },
       "by_category_acceptable": {
@@ -2316,15 +2447,15 @@
         "standard": 1.0,
         "unit_mixed": 1.0
       },
-      "provisional_items": 9,
+      "provisional_items": 46,
       "unparsed": {
         "runs": 0,
         "at_stake": 0,
         "truncated": 0
       },
       "parse_failures": 0,
-      "n_items_graded": 9,
-      "n_records": 10,
+      "n_items_graded": 46,
+      "n_records": 159,
       "n_failed_excluded": 0,
       "errors": 0,
       "response_models": [
