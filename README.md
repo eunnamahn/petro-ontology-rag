@@ -13,9 +13,10 @@ the system returns no number and says what is wrong or what it needs to be told.
 > **Status, 30 Nov 2026.** Working: the deterministic core, the ontology and its quality gates, a
 > Neo4j view, a development benchmark, four comparison arms plus the proposed system, and an
 > evaluation harness that runs on GitHub Actions, with four-class labels that follow a cited rule
-> table and questions in English and Korean, an MCP server that exposes the guarded tools, and a
-> LangGraph agent over them (tested with a scripted model; not yet run with a real one). In
-> progress: a second equation family (PVT correlations). **No result is claimed yet.**
+> table and questions in English and Korean, an MCP server that exposes the guarded tools, a
+> LangGraph agent over them (tested with a scripted model; not yet run with a real one), and a
+> read-only SPARQL endpoint that CI checks against the in-process store. In progress: a second
+> equation family (PVT correlations). **No result is claimed yet.**
 > Development-set runs exist and have so far been used to debug the benchmark and the scorer (see
 > "Honest limits").
 
@@ -62,6 +63,7 @@ or a result that is not a finite number (NaN, infinity, an overflow) is refused 
 | `ontology/cq/*.rq` | 10 competency questions in SPARQL, e.g. "which equations can be used under transient flow?", "which equations have all their inputs given q, pe, pwf?". |
 | `src/petropi/ontology/reasoner.py` | HermiT (OWL 2 DL) detects assumption conflicts as ontology inconsistency. A test checks that it agrees with the Python validator on 90 cases. |
 | `src/petropi/graph/neo4j_store.py`, `ontology/neo4j/queries/*.cypher` | Loads the same TTL into Neo4j with neosemantics and answers five graph queries. CI runs them against a real Neo4j. |
+| `docker/fuseki/`, `src/petropi/ontology/endpoint.py` | Serves the same two Turtle files read-only from Apache Jena Fuseki (SPARQL 1.1). CI starts the server and checks that it holds the same graph, answers every competency question with the rows RDFLib gives, and refuses every write. |
 
 The six equations: radial productivity index for steady state and pseudo-steady state, each
 referenced to boundary or average pressure (they differ only in the constant subtracted in the log
@@ -86,6 +88,36 @@ docker compose up -d neo4j          # Neo4j 5 + neosemantics, http://localhost:7
 python scripts/load_neo4j.py        # load the ontology, print a sample subgraph
 python -m petropi.ontology.shacl_check
 ```
+
+### SPARQL endpoint and Protégé
+
+```bash
+docker compose up -d --build --wait fuseki   # build the image, wait until the endpoint answers
+python -m petropi.ontology.endpoint          # compare the endpoint with the Turtle files
+curl -s http://localhost:3030/petro/sparql -H 'Accept: application/sparql-results+json' \
+  --data-urlencode 'query=SELECT ?s ?p ?o WHERE { ?s ?p ?o } LIMIT 5'
+```
+
+`http://localhost:3030/petro/sparql` answers queries and `http://localhost:3030/petro/data?default`
+returns the whole graph. Both are bound to localhost. The server is Fuseki without its admin area
+and UI, the dataset is in memory and is filled from `ontology/` at start, and the configuration
+(`docker/fuseki/config.ttl`) declares no update or write operation. The endpoint does no
+inference: it returns the stated triples, as RDFLib does, and OWL reasoning stays in the HermiT
+tests. The image is built locally because the Jena project publishes build tooling, not an image;
+the Dockerfile takes the server jar from Maven Central and checks it against the SHA-1 published
+beside it.
+
+The competency questions take parameters, and the SPARQL protocol has no argument for them, so
+`bind_parameters` writes each value into the query as a constant. Two ways of doing this with
+`VALUES` were tried first and do not return the same rows; the module's docstring says why and
+`tests/test_endpoint.py` keeps the comparison for all ten questions.
+
+Nothing uses the endpoint while answering a question: the validator and the catalog read the
+Turtle files through RDFLib. It is there so that other tools read the same ontology. One of them
+is Protégé Desktop, an OWL editor with the HermiT reasoner built in: `File > Open...` on
+`ontology/petro_core.ttl` shows the classes, properties and disjointness axioms (equations and
+variables are in `ontology/equations_pi.ttl`), and `Reasoner > Start reasoner` runs HermiT. These
+Protégé steps come from its documentation and have not been tried on this repository.
 
 ## Evaluation
 
@@ -219,9 +251,10 @@ wrote, and a value written in words ("no skin") is not recognised, so the agent 
 
 ```bash
 pip install -e ".[dev,ontology,agent]"
-make test          # OWL tests need Java 17; Neo4j tests need NEO4J_URI
+make test          # OWL tests need Java 17; Neo4j tests need NEO4J_URI, Fuseki tests SPARQL_ENDPOINT_URL
 make lint
 make bench         # regenerate the development benchmark
+make endpoint      # start Fuseki (Docker) and compare it with the ontology files
 ```
 
 ## Honest limits
@@ -245,4 +278,6 @@ make bench         # regenerate the development benchmark
 - **Contradictory input.** The rule table refuses a question that states two different values for
   one quantity (rule S4). The validator does not check this yet: when an extraction lists a symbol
   twice, the last entry is used. The MCP tools refuse such input at their boundary.
+- **Tools around the ontology.** The Fuseki endpoint has been built and checked only in CI, on
+  Linux. The Protégé steps were written from its documentation and not tried.
 - **Naming.** The Python package is `petropi` (the repository was renamed).
