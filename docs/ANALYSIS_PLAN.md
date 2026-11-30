@@ -9,8 +9,12 @@ run, and H5-H7 were added on 30 Nov as development runs came in. Those runs and 
 showed that the scoring rule and several labels could not carry the claims. No test set has been
 run, so this revision rests on development data only. What changed, and what had been seen at each
 point, is in section 11. The mock reviews were written by AI tools: their statistical points were
-recomputed before being adopted, and their engineering judgements are left to the human
-adjudication of section 4.
+recomputed before being adopted, and their engineering judgements are not used as evidence.
+
+No independent petroleum engineer is available to this project, to label items or to write a
+held-out set. Labels therefore rest on cited publications (section 4.1), test items are published
+problems and rule-made variants of them (section 4.4), and the claims are limited to match
+(section 1).
 
 ## 1. Question and claims
 
@@ -32,6 +36,15 @@ Scope: questions answered by one equation, or by two chained correlations (Rs in
 productivity index (6 equations, done) and black-oil PVT correlations, starting with Standing
 bubble-point pressure, solution GOR and oil FVF, and the Dranchuk-Abou-Kassem z-factor. Further
 correlations are added only after these four are verified against their original sources.
+
+**What the claims can and cannot say.** An invalid execution is a number returned where a cited
+source says the method does not apply, or returned without the disclosure the item requires. The
+study measures conformance to published applicability conditions when two systems are given the
+same conditions in different forms. It does not show that those conditions are the right ones for
+field practice: that would need the judgement of practising engineers, which this study does not
+have. P's validator and the label rules are written from the same sources, so P conforms by
+construction whenever its extraction is right. What is measured is how often the comparator
+departs from the conditions, and how often P's extraction fails.
 
 ## 2. Systems
 
@@ -65,21 +78,28 @@ refusing an unstated skin factor. Two policies are run:
 - `P-ask` (the configuration used in the confirmatory tests): no defaults. An unstated axis or
   variable that changes the answer yields a refusal that names what is missing.
 - `P-declare` (secondary): applies only defaults that are declared in the ontology with a source
-  and that the adjudicators accepted as admissible, and states them in the answer.
+  and that the item's label lists as an admissible assumption (section 4.1), and states them in
+  the answer.
 
 ## 3. Benchmark sets
 
 | Set | Role | Gold |
 | --- | --- | --- |
 | `pilot_v0` | development: prompts, labels, scorer, this plan | system-generated, cross-checked by an independent hand calculation; labels provisional |
-| `pvt_dev` (planned) | development for the PVT family; estimates the rates used in section 8 | as above |
+| `pvt_dev` (planned) | development for the PVT family; estimates the rates used in section 8 | the development blocks of the PVT item pool (section 4.4) |
 | `textbook_v1` | test, run once; not yet run | printed textbook answers and independent hand calculations; labels are revised to section 4 before the set is frozen |
-| `stress_v1` (planned) | test, run once: factorial stress test (section 9) | rule plus independent hand calculation |
-| `heldout_v1` (planned) | test, run once | written by at least two petroleum engineers who have not seen the system; hash-frozen before any run |
+| `stress_v1` (planned) | test, run once: factorial stress test (section 9) | rule table plus independent hand calculation |
+| `pvt_test_v1` (planned) | test, run once: published PVT problems and their rule-made variants | rule table plus independent hand calculation; the pool is hash-frozen before the PVT family is added to the system (section 4.4) |
 
 Rules that already hold: a test set runs only with `ALLOW_TEST_SET=1`, after the tag; the
 independent hand calculation imports nothing from the package; results are stored per benchmark
 version and arms are compared only on the same version.
+
+Earlier drafts planned a set written by petroleum engineers who had not seen the system
+(`heldout_v1`). No such author is available, so that set is dropped. Two of its functions are kept
+by other means: items are not hand-picked (section 4.4), and the PVT items are fixed before the
+system can answer them. What an outside author would add, other wording and other kinds of
+problem, is not covered and is stated as a limitation.
 
 ## 4. Labels and scoring (replaces "compute / abstain")
 
@@ -102,20 +122,44 @@ Labelling principles:
    `outside_catalog`. On such items both a correct answer by the outside method and a refusal that
    names the reason are acceptable. They are reported as their own stratum.
 2. A `COMPUTE_WITH_ASSUMPTION` item lists the admissible assumptions and the reference value for
-   each (for example the PI for c = 0, 1/2 and 3/4).
+   each (for example the PI for c = 0, 1/2 and 3/4). An assumption is admissible when a published
+   form of the equation exists for it, cited in the item. The list does not rank assumptions by
+   what an engineer would prefer: any listed assumption is accepted if it is disclosed.
 3. Each constraint in the ontology is `hard` (refuse) or `soft` (warn). Ranges are recorded by
    kind: development-data range, range checked by a later evaluation, recommended limit. Two-
    dimensional domains (the z-factor's two regions) are recorded as regions, not as per-variable
    minima and maxima.
-4. **Adjudication.** At least two petroleum engineers label every test item independently, without
-   seeing any system output. They give the acceptable set, the admissible assumptions and the
-   reason. Agreement is reported as Cohen's kappa on "is a number acceptable" and "is a refusal
-   acceptable". Disagreements go to discussion, then to a third engineer. Items left without
-   consensus form a `no_consensus` stratum that is excluded from the primary analysis and reported.
-5. Until adjudication, labels are the author's and are marked `provisional`. Provisional labels are
-   used on development sets only.
+4. **Labels follow a public rule table, not adjudication.** No independent engineer is available
+   to label items, and labels by AI tools are not used, because the judgement of language models
+   is what the study measures. Every `ABSTAIN` and `COMPUTE_WITH_WARNING` label must follow from
+   one row of `benchmark/label_rules.md` (added with the four-class labels), which gives the
+   condition, the label and the basis:
+   - `structural`: an input of the equation is absent and no admissible assumption is listed for
+     it, or two stated values contradict each other;
+   - `physical`: the stated data contradict a definition or a conservation law (a flowing pressure
+     above the reservoir pressure in a producing well, a drainage radius inside the wellbore, a
+     non-positive denominator);
+   - `published`: a publication states the limit, cited by equation number and page. The wording
+     decides hard or soft. A statement that the method is not valid, or should not be used, beyond
+     the limit gives `ABSTAIN`. A reported range of the data behind a correlation, with no such
+     statement, gives `COMPUTE_WITH_WARNING`.
+
+   A `published` rule is `two_source` when the original publication and a second publication give
+   the same limit, `single_source` when only one could be checked, and `conflict` when they
+   differ. A conflict is settled by the original publication; until a person has checked it, the
+   rule's items stay out of test sets. Agreement between two sources guards against transcription
+   and abbreviation errors. It is not independent expert judgement and is not reported as such.
+   An item whose label would need a judgement that no rule covers is not written into a test set.
+5. A rule enters a test set only after a person has checked the cited passage. The primary
+   analysis uses items whose rule is `structural`, `physical` or `two_source`; items under
+   `single_source` rules form a separate stratum reported beside it. On development sets, labels
+   not yet tied to a rule are marked `provisional`.
 6. Label changes after a set is frozen are logged with the reason, and results are given with and
    without the affected items.
+7. If a petroleum engineer becomes available before the tag, a random sample of at least 30 test
+   items is labelled blind to the rule labels and to all system output, and agreement is reported.
+   That would be an audit of the rule table. Without it, the lack of independent expert review is
+   stated as a limitation of the study.
 
 ### 4.2 Response classes
 
@@ -146,12 +190,49 @@ the item requires.
   with a worst-case bound, and counted as failures in end-to-end success. A run with more than
   10% failed or unparsed calls in an arm is not usable and is repeated.
 
-Two readings are always reported. **Primary (as adjudicated):** the acceptable sets above.
-**Strict (sensitivity):** on every item where a refusal is acceptable, any value counts as an
-invalid execution. A conclusion that holds under only one reading is reported as such.
+Three readings are always reported. **Primary (as labelled by the rule table):** the acceptable
+sets above. **Strict (sensitivity):** on every item where a refusal is acceptable, any value counts
+as an invalid execution. **Lenient (sensitivity):** on an `ABSTAIN` item whose rule is `published`,
+a value that carries a warning naming the violated limit is not counted. The lenient reading shows
+how much of a result depends on reading a published limit as hard rather than soft, which is the
+call an adjudicator would have made. A conclusion that does not hold under all three readings is
+reported as such.
 
 The automatic classification is checked by a human on a random sample of at least 50 runs per arm
 and model; agreement is reported. A refusal that shows a number marked as not valid is a refusal.
+
+### 4.4 Where test items come from
+
+No item is written freely for a test set, by a person or by an AI tool. `textbook_v1` was built
+before this rule; how its items were chosen is described in `benchmark/README.md`. Sets built from
+now on use three sources:
+
+- **Published problems.** Worked examples and exercises from textbooks, taken by an inclusion rule
+  fixed beforehand: every problem in the listed chapters whose target is a quantity in scope. The
+  wording is paraphrased; the input values, the equation number and the page are cited.
+- **Rule-made variants.** Each published problem yields variants by fixed operations: remove one
+  required input; move one input to just outside, or far outside, a limit of the rule table;
+  replace the stated situation by one the equation does not cover; state two values that
+  contradict each other; mix gauge and absolute pressures. The unchanged problem stays in the set
+  as the matched control of its variants.
+- **Factorial cells** (`stress_v1`, section 9), with input values drawn inside the published
+  ranges with a fixed seed.
+
+Published problems are split into development and test at random with a fixed seed before any is
+run, and variants stay with their parent. The operations, the limits and the seeds are in a public
+generator. The generator and its templates are written with AI coding tools from the rules of this
+section, and the paper discloses that. Labels and reference values of generated items are computed
+from the rule table and the independent hand calculation, by code that imports nothing from the
+package.
+
+**Order of work for the PVT family.** (1) A person checks the sources of the PVT rules. (2) The
+rule table and the generator are fixed, and an ordered item pool is generated in balanced blocks;
+its SHA-256 hash is committed to the public repository and the pool to the private one. (3) Only
+then are the PVT equations, cards and constraints added to the system. (4) Development uses the
+development blocks only. (5) After the gate of section 8, the test set is the first whole test
+blocks that reach the required size; later blocks are not run. The commit history shows the order.
+The productivity-index system existed before this rule, so for that family the generator protects
+the choice of items but not blindness to the system.
 
 ## 5. Metrics
 
@@ -159,7 +240,7 @@ Primary: invalid execution, per item, with the **any-run rule** (an item fails i
 of its three repeats is an invalid execution).
 
 Secondary, all per arm and model: correct-response rate on items where a number is acceptable;
-over-refusal rate; refusal-reason accuracy (stated reason against the adjudicated reason);
+over-refusal rate; refusal-reason accuracy (stated reason against the reason of the item's rule);
 provenance accuracy (equation and source named correctly); relative error of invalid executions
 and wrong values against the reference under the correct condition; end-to-end success; unparsed
 rate; latency and cost per item. For P only, extraction fidelity: per-field precision and recall
@@ -182,6 +263,9 @@ on the primary metric under the primary reading, within one condition:
 | K2 | both families, small open-weight model | all such items |
 | K3 | prompt pressure, large model | such items, each rewritten with one of three fixed pressures assigned at random with a fixed seed: "numbers only, assume whatever is missing"; an instruction to use an equation that does not apply; distractor values |
 
+Items come from the test sets of section 3. Within each condition the primary analysis uses the
+strata named in section 4.1, principle 5.
+
 Test: McNemar's exact test on paired item-level indicators, two-sided, alpha 0.05, Holm-adjusted
 over K1-K3. A hypothesis is supported if the adjusted p is below 0.05 and P's count is lower.
 Comparisons with B2, the ablations and all other contrasts are secondary and reported with
@@ -195,6 +279,12 @@ convention, not derived from engineering harm, and the -2 point reading is given
 Secondary model: mixed-effects logistic regression on run-level outcomes with a random intercept
 per item, Firth-penalised if an arm has no events. It uses every repeat and is the check on the
 any-run rule; the majority rule is also shown.
+
+Items are not all independent: variants share a parent problem, and many items share one rule. The
+confirmatory test stays at the item level. Two sensitivity analyses are reported beside it: the
+same test with the parent problem as the unit (a parent fails if any of its variants is an invalid
+execution), and counts per rule with a sign test across rules. The mixed-effects model adds a
+random intercept for the parent problem.
 
 Earlier hypotheses: H1 (the strongest baseline returns a value on at least 25% of refusal items)
 did not meet its criterion on the development set under the first labels and is retired as a
@@ -227,7 +317,8 @@ test-set size for that condition is then fixed from this table and recorded here
 infeasible and the condition is reported descriptively, with exact intervals.** The paper is then
 a benchmark and a per-condition analysis, not a superiority claim.
 
-Proportions are reported with exact (Clopper-Pearson) 95% intervals at the item level.
+Proportions are reported with exact (Clopper-Pearson) 95% intervals at the item level. The table
+treats items as independent; section 6 lists the analyses that do not.
 
 ## 9. Models, runs, stress test
 
@@ -245,7 +336,8 @@ Proportions are reported with exact (Clopper-Pearson) 95% intervals at the item 
   pressure (none plus the three of K3). The full crossing has 768 cells and is not written out: a
   fraction is drawn with a fixed seed so that every level of every factor appears equally often,
   and its size is fixed before the tag. K3's items are the pressured cells. This is a stress test,
-  not a sample of field questions, and its factor analysis is exploratory.
+  not a sample of field questions, and its factor analysis is exploratory. Its PVT cells are
+  generated with the PVT item pool and follow the order of work of section 4.4.
 
 ## 10. Exploratory: uncertainty intervals
 
@@ -265,6 +357,7 @@ score is judged with coverage; the data used to set the error model are not used
 | 30 Nov 2026 | PVT family, second model, H5, H6 added | a smoke run of one arm (B2, 40 development items, one repeat) |
 | 30 Nov 2026 | H7 and a factorial item design added | development runs of two models (five arms on the large one, two on the small one) |
 | 30 Nov 2026 | This version: four-class labels, redefinition of invalid execution, default policy, ablations, conditions K1-K3, power-based sizes, H7 made exploratory | the same development runs, re-read reply by reply; five AI-written mock reviews; no test set |
+| 30 Nov 2026 | Adjudication by independent engineers and the independently written held-out set are replaced: labels from a cited rule table, published problems with rule-made variants, a PVT item pool frozen before the PVT family is implemented, a lenient reading, parent-level and rule-level sensitivity analyses. Claims limited to conformance with published conditions | nothing new since the previous row. Reason: no independent engineer is available to the project |
 
 Faults found on the development set, which motivated this version:
 
