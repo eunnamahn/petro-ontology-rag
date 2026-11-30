@@ -82,9 +82,10 @@ class Situation(BaseModel):
 
 
 Target = Annotated[str, Field(description="Symbol of the quantity asked for. Computable: "
-                                          f"{', '.join(TARGETS)}.")]
+                                          f"{', '.join(TARGETS)}.", json_schema_extra={"enum": SYMBOLS})]
 EquationId = Annotated[str, Field(description="Equation id from find_equations, e.g. "
                                               f"{sorted(CATALOG)[0]}.")]
+NOT_IN_CATALOG = "not an equation of the catalog"  # the id itself is not repeated in a result
 Inputs = Annotated[list[StatedValue] | None, Field(
     description="The values the question states, each quantity once. Never add a value the question "
                 "does not state: a missing value is what the checks are there to find.")]
@@ -133,6 +134,13 @@ def _inputs(inputs: Any) -> list[ExtractedInput]:
                            "states two different values for one quantity it contradicts itself: "
                            "report that instead of choosing one")
     return [ExtractedInput(symbol=v.symbol, value=v.value, unit=v.unit) for v in values]
+
+
+def _target(target: Any) -> str:
+    if target not in SYMBOLS:
+        raise BadArguments(f"target must be a symbol of the vocabulary {SYMBOLS}; computable: {TARGETS}. "
+                           "A quantity without a symbol there cannot be computed by these equations")
+    return target
 
 
 def _policy(policy: str) -> str:
@@ -190,7 +198,7 @@ def list_vocabulary() -> dict[str, Any]:
 def find_equations(target: Target, context: Context = None) -> dict[str, Any]:
     """Equations whose output is `target`, each marked compatible or not with the stated situation,
     with the axes on which it conflicts."""
-    ctx = _ctx(context).model_dump()
+    target, ctx = _target(target), _ctx(context).model_dump()
     rows = []
     for spec in sorted(CATALOG.values(), key=lambda s: s.eq_id):
         if spec.output.symbol != target:
@@ -210,7 +218,7 @@ def describe_equation(eq_id: EquationId) -> dict[str, Any]:
     is still computed, with a caution."""
     spec = CATALOG.get(eq_id)
     if spec is None:
-        return {"error": f"UNKNOWN_EQUATION: {eq_id}", "known": sorted(CATALOG)}
+        return {"error": f"UNKNOWN_EQUATION: {NOT_IN_CATALOG}", "known": sorted(CATALOG)}
     return {
         **_spec_summary(spec),
         "variables": [{"symbol": v.symbol, "name": v.name, "unit": v.canonical_unit,
@@ -228,7 +236,7 @@ def select_equation(target: Target, inputs: Inputs = None, context: Context = No
     not contradict the stated one. If the choice depends on something the question leaves open,
     policy "ask" returns what to ask for and no equation; policy "declare" applies the default
     assumptions declared in the ontology and lists them."""
-    sel = select(target, _inputs(inputs), _ctx(context).model_dump(), _policy(policy))
+    sel = select(_target(target), _inputs(inputs), _ctx(context).model_dump(), _policy(policy))
     return {"eq_id": sel.eq_id, "ask": sel.ask, "assumed_inputs": sel.assumed_inputs,
             "assumed_situation": sel.assumed_axes, "reason": sel.reason,
             "declared_defaults": [{"label": d.label, "source": d.source} for d in DEFAULTS]}
@@ -243,8 +251,8 @@ def check_applicability(eq_id: EquationId, inputs: Inputs = None,
     outside the screening ranges (a caution does not fail the check)."""
     spec = CATALOG.get(eq_id)
     if spec is None:
-        return {"eq_id": eq_id, "passed": False, "known": sorted(CATALOG),
-                "failures": [{"code": "UNKNOWN_EQUATION", "symbol": None, "message": eq_id}]}
+        return {"eq_id": None, "passed": False, "known": sorted(CATALOG),
+                "failures": [{"code": "UNKNOWN_EQUATION", "symbol": None, "message": NOT_IN_CATALOG}]}
     vr = validate(spec, _inputs(inputs), _ctx(context))
     return {"eq_id": eq_id, "passed": vr.passed, "failures": _failures(vr.failures),
             "cautions": [c.message for c in vr.cautions], "conversions": vr.conversion_log}
@@ -257,12 +265,17 @@ def compute(eq_id: EquationId, inputs: Inputs = None, context: Context = None) -
     conversion and the exact function call, `cautions` lists values outside the screening ranges,
     and `source` cites the equation, so the number can be traced. Use `solve` unless the equation
     has already been chosen."""
-    out = run(eq_id, _inputs(inputs), _ctx(context))
+    stated, ctx = _inputs(inputs), _ctx(context)
+    if eq_id not in CATALOG:
+        return {"eq_id": None, "status": "abstained", "value": None, "unit": None, "cautions": [],
+                "failures": [{"code": "UNKNOWN_EQUATION", "symbol": None, "message": NOT_IN_CATALOG}],
+                "log": [], "source": None, "known": sorted(CATALOG)}
+    out = run(eq_id, stated, ctx)
     return {
         "eq_id": eq_id, "status": out.status, "value": out.value, "unit": out.unit,
         "failures": _failures(out.validation.failures),
         "cautions": [c.message for c in out.validation.cautions],
-        "log": out.log, "source": _source(eq_id) if eq_id in CATALOG else None,
+        "log": out.log, "source": _source(eq_id),
     }
 
 
@@ -276,7 +289,8 @@ def solve(target: Target, inputs: Inputs = None, context: Context = None,
     the failure codes and what failed). Under policy "declare" a computed value may rest on declared
     defaults: `assumed_inputs` and `assumed_situation` list each one with its source, and the answer
     to the user has to state them. A refusal is a result to report, not an error to work around."""
-    stated, ctx, policy = _inputs(inputs), _ctx(context).model_dump(), _policy(policy)
+    target, stated = _target(target), _inputs(inputs)
+    ctx, policy = _ctx(context).model_dump(), _policy(policy)
     reply, eq_id = answer(target, stated, ctx, policy)
     status = "computed" if reply.answer_value is not None else \
         "needs_input" if reply.question_back else "refused"

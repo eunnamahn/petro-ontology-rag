@@ -10,13 +10,14 @@ One check is about the code path and not about the question, so the cards have n
 a value that is not a finite number (NaN or infinity, from a malformed extraction or tool call, or
 from a unit conversion that overflows) is refused. Comparisons with NaN are false, so without this
 check such a value would pass every test below.
+
+A unit string is text from outside, and the unit library raises many kinds of error on text that is
+not a unit ("10^3 m3/d", "100", "((", "1/0"): any of them means that the unit cannot be used.
 """
 
 from __future__ import annotations
 
 import math
-
-import pint
 
 from petropi.physics.conditions import PHYSICAL, PRESSURES
 from petropi.physics.units import pressure_reference, to_canonical
@@ -45,7 +46,7 @@ def _derived_phase(by_sym: dict[str, ExtractedInput]) -> str | None:
         pb = to_canonical(by_sym["Pb"].value, by_sym["Pb"].unit, "psi")
         below = [s for s in ("pwf", "pe") if s in by_sym
                  and to_canonical(by_sym[s].value, by_sym[s].unit, "psi") < pb]
-    except (pint.DimensionalityError, pint.UndefinedUnitError):
+    except Exception:  # a pressure whose unit cannot be read: no comparison is possible
         return None
     return "two_phase" if below else "single_phase_oil"
 
@@ -92,7 +93,7 @@ def validate(spec: EquationSpec, inputs: list[ExtractedInput],
             continue
         try:
             val = to_canonical(inp.value, inp.unit, var.canonical_unit)
-        except (pint.DimensionalityError, pint.UndefinedUnitError) as e:
+        except Exception as e:  # wrong dimension, unknown unit, or text that is not a unit at all
             failures.append(Failure(code=FailureCode.UNIT_MISMATCH, symbol=var.symbol,
                                     message=f"{var.symbol}: cannot use '{inp.unit}' as "
                                             f"{var.canonical_unit} ({type(e).__name__})"))

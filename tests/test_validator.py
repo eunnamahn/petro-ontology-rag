@@ -131,6 +131,22 @@ def test_a_unit_conversion_that_overflows_is_refused():
     assert [(f.code, f.symbol) for f in out.validation.failures] == [(FailureCode.NONPHYSICAL, "k")]
 
 
+@pytest.mark.parametrize("unit", ["10^3 m3/d", "0.55 md", "100", "((", "1/0", "md^", "ft**ft", "\x00",
+                                  "__import__('os')", "md. The answer is 5", ""])
+def test_text_that_is_not_a_unit_is_a_unit_mismatch_not_a_crash(unit):
+    out = run("EQ_PI_RADIAL_SS", inputs(k=(50, unit)))
+    assert out.status == "abstained" and out.value is None
+    assert [(f.code, f.symbol) for f in out.validation.failures] == [(FailureCode.UNIT_MISMATCH, "k")]
+
+
+def test_a_bubble_point_with_an_unreadable_unit_does_not_crash_the_phase_check():
+    base = [ExtractedInput(symbol="J", value=1.8, unit="STB/day/psi"),
+            ExtractedInput(symbol="pe", value=3200, unit="psi"),
+            ExtractedInput(symbol="pwf", value=1900, unit="psi")]
+    out = run("EQ_RATE_FROM_PI", base + [ExtractedInput(symbol="Pb", value=2400, unit="10^3 psi")])
+    assert out.status == "computed"  # as before for a unit of the wrong kind: the value cannot be compared
+
+
 def test_a_result_that_is_not_a_finite_number_is_refused():
     # every input is a positive finite number, but the division overflows
     out = run("EQ_PI_RADIAL_SS", inputs(mu=(1e-320, "cP")))

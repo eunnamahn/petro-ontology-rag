@@ -13,10 +13,11 @@ the system returns no number and says what is wrong or what it needs to be told.
 > **Status, 30 Nov 2026.** Working: the deterministic core, the ontology and its quality gates, a
 > Neo4j view, a development benchmark, four comparison arms plus the proposed system, and an
 > evaluation harness that runs on GitHub Actions, with four-class labels that follow a cited rule
-> table and questions in English and Korean, and an MCP server that exposes the guarded tools. In
-> progress: a second equation family (PVT correlations) and a LangGraph agent over the same tools.
-> **No result is claimed yet.** Development-set runs exist and have so far been used to debug the
-> benchmark and the scorer (see "Honest limits").
+> table and questions in English and Korean, an MCP server that exposes the guarded tools, and a
+> LangGraph agent over them (tested with a scripted model; not yet run with a real one). In
+> progress: a second equation family (PVT correlations). **No result is claimed yet.**
+> Development-set runs exist and have so far been used to debug the benchmark and the scorer (see
+> "Honest limits").
 
 ## How an answer is produced
 
@@ -169,6 +170,33 @@ a client knows them before its first call. A test runs `solve` on every graded d
 under both policies and requires an acceptable reply with no invalid execution
 (`tests/test_agent_tools.py`).
 
+## Agent
+
+A LangGraph agent puts a tool-calling model in front of the same tools
+(`src/petropi/agent/graph.py`). The model reads the question, chooses tools and explains. It does
+not author numbers: three rules are enforced by code, so they hold whatever the model writes.
+
+| Rule | What the code does |
+| --- | --- |
+| A. Inputs are stated | A value passed to a calculation has to be a number the user wrote, or the result of an earlier calculation copied exactly. Otherwise the call is not run and the model is told why. A default for a missing input, a unit conversion by the model and a value derived from other data all fail this check |
+| B. The result line is rendered | The line with the value, unit, equation, source and assumptions is written from the tool result. The model's prose is shown only if every number in it is in the question or in a tool result (a rounding counts); otherwise it is withheld. Rejected calls, echoes of the model's own arguments and free-form SPARQL results do not count as tool results here |
+| C. The policy is the caller's | Whether declared default assumptions may be applied is set when the agent is built (`--declare`). The model cannot switch it |
+
+```bash
+pip install -e ".[agent]"            # also installs langgraph, langchain-core, langchain-anthropic
+python -m petropi.agent.ask "k = 6 md, h = 65 ft, ... What is the productivity index?"
+python -m petropi.agent.ask          # a conversation: later messages add stated values
+```
+
+Both commands call a paid API and read the key from `ANTHROPIC_API_KEY`.
+
+The agent is not one of the evaluation arms. It has been tested with a scripted model only
+(`tests/test_agent_graph.py`): the tests show what the rules guarantee, not how often a real model
+needs them. A real-model run on the development set is prepared (`scripts/run_agent_demo.py`,
+workflow `agent-demo`) and has not been run. The rules compare numbers written with digits. Rule A
+does not check that a stated number is passed for the right quantity or with the unit the user
+wrote, and a value written in words ("no skin") is not recognised, so the agent asks for it.
+
 ## Modules
 
 | Module | Role |
@@ -184,6 +212,7 @@ under both policies and requires an acceptable reply with no invalid execution
 | `baselines/scoring.py` | Response classes, verdicts against four-class labels, three readings of invalid execution, item-level counts with exact intervals, McNemar's exact test. |
 | `scripts/pi_label_rules.py`, `scripts/language_parity.py` | Labels and reference values from the rule table; check that the two language versions of a question carry the same numbers and units. Neither imports the package. |
 | `agent/tools.py`, `agent/mcp_server.py` | The guarded path as JSON-in, JSON-out tools, and the MCP server (stdio) that exposes them. |
+| `agent/graph.py`, `agent/provenance.py`, `agent/ask.py` | The LangGraph agent, the checks on where a number came from, and its command line. |
 | `cards/` | One formula card per equation, citing equation number and page only. |
 
 ## Run
