@@ -27,7 +27,11 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-markers = ["slow: starts the Java OWL reasoner", "neo4j: needs a running Neo4j (NEO4J_URI)"]
+markers = [
+    "slow: starts the Java OWL reasoner",
+    "neo4j: needs a running Neo4j (NEO4J_URI)",
+    "fuseki: needs a running Fuseki endpoint (SPARQL_ENDPOINT_URL)",
+]
 
 [tool.ruff]
 line-length = 110
