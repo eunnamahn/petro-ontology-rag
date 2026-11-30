@@ -61,8 +61,8 @@ invalid execution under rule 1. Reading the stored replies shows this is what mo
 executions" of the plain-LLM arm were. The labels will move to a four-class scheme (compute /
 compute with a stated assumption / compute with a warning / abstain or ask), with every refusal or
 warning label tied to a cited rule, before any test set is run; until then the development-set
-numbers are not evidence that an arm ignores applicability. The rules for the productivity-index family
-are drafted in `label_rules.md`.
+numbers are not evidence that an arm ignores applicability. The rules for the productivity-index
+family are drafted in `label_rules.md`.
 
 ## Test sets without an independent author
 
