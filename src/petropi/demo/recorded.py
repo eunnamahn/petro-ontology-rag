@@ -74,6 +74,10 @@ QUESTIONS = (
 )
 
 
+# the conversation the screen opens on: the question that leaves a value out, and the reply that states it
+FIRST_SHOWN = "no_skin"
+
+
 def load_runs(path: Path = RUNS_FILE) -> dict[str, Any]:
     """The recorded document, or an empty one when nothing has been recorded yet."""
     if not path.exists():
@@ -94,3 +98,13 @@ def rule_events(answer: dict[str, Any]) -> dict[str, Any]:
                           if str(step.get("error", "")).startswith("NOT_STATED")],
         "text_withheld": bool(answer["withheld_numbers"]),
     }
+
+
+def parts(answer: dict[str, Any]) -> tuple[str, str]:
+    """An answer's text in two parts: the lines written by code from the tool result, and the model's
+    own text under them. The second is empty when the model's text was withheld; the first is empty
+    when the answer has no calculation in it."""
+    text, explanation = answer["text"], answer["explanation"]
+    if explanation and text.endswith(explanation):
+        return text[: len(text) - len(explanation)].rstrip("\n"), explanation
+    return text, ""

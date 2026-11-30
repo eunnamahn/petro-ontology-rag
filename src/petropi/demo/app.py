@@ -29,6 +29,7 @@ if SRC not in sys.path:
 
 from petropi.agent import tools as T  # noqa: E402
 from petropi.demo import backend as B  # noqa: E402
+from petropi.demo import recorded as R  # noqa: E402
 
 UNIT_NAMES = {"stock_tank_barrel/day/psi": "STB/day/psi", "stock_tank_barrel/day": "STB/day"}
 STATUS_NOTES = {
@@ -123,6 +124,8 @@ def show_outcome(outcome: dict[str, Any] | None) -> None:
                    "“Use the declared default and say so” in the sidebar.")
     else:
         show_refusal(call, result)
+    if "error" not in result:
+        show_choice(call, result)
     with st.expander("The call and the full result (what the MCP tool `solve` receives and returns)"):
         st.json({"tool": "solve", "arguments": call})
         st.json(result)
@@ -157,24 +160,60 @@ def show_refusal(call: dict[str, Any], result: dict[str, Any]) -> None:
     headline = HEADLINES.get(codes[0], "A check failed.") if len(codes) == 1 else \
         f"Checks failed: {', '.join(codes)}." if codes else "A check failed."
     st.error(f"No number. {headline}")
-    st.markdown(f"**Reported reason** {result['reason']}")
     if "outside every equation" in result["reason"]:
-        stated, context = {value["symbol"] for value in call["inputs"]}, call["context"]
-        st.markdown("**Why none of the equations for this quantity can be used**")
-        st.table(pd.DataFrame([{
-            "Equation": c["eq_id"],
-            "Situation conflict": "; ".join(f"{axis}: needs {c['requires'][axis]}, stated {context[axis]}"
-                                            for axis in c["conflicts"]) or "none",
-            "Inputs not stated": ", ".join(sorted(set(c["inputs"]) - stated)) or "none",
-        } for c in T.find_equations(call["target"], context)["equations"]]).set_index("Equation"))
-    elif result.get("source"):
+        # the reported reason names only the first equation that was checked: the table has them all
+        st.caption("No equation for this quantity is declared for the stated situation. "
+                   "The table below says what each one requires.")
+        return
+    st.markdown(f"**Reported reason** {result['reason']}")
+    if result.get("source"):
         st.caption(f"Checked against {result['equation']}: {result['source']['citation']}")
 
 
+def show_choice(call: dict[str, Any], result: dict[str, Any]) -> None:
+    """Every equation that computes the quantity, with what the ontology declares it for and what the
+    checks say about it for this call. The user never picks the equation."""
+    chosen = B.decision(call, result)
+    st.markdown("**How the equation was chosen**")
+    st.caption(chosen["summary"])
+    st.table(pd.DataFrame(chosen["rows"]).set_index("Equation"))
+
+
+def contrast() -> None:
+    """Two examples with the same three numbers, shown side by side as the checked tool answers them."""
+    plain, below = (B.run_example(title) for title in B.CONTRAST)
+    st.markdown("**Same numbers, one more fact**")
+    st.caption("A plain calculator multiplies and prints the same rate for both questions. This one "
+               "first checks the conditions the ontology declares for the equation, and gives no number "
+               "when they are not met.")
+    left, right = st.columns(2, gap="large")
+    shown = ((left, "Question A", plain), (right, "Question B, with a bubble point", below))
+    for column, heading, outcome in shown:
+        with column, st.container(border=True, height="stretch"):
+            call, result = outcome["call"], outcome["result"]
+            stated = ", ".join(f"{v['symbol']} = {v['value']:g} {v['unit']}".strip() for v in call["inputs"])
+            st.markdown(f"**{heading}**: {stated}. What is the oil rate?")
+            if result["status"] == "computed":
+                st.markdown(f"### {result['value']:.6g} {unit_name(result['unit'])}")
+                st.caption(f"Every check passed. Equation {result['equation']}, "
+                           f"{result['source']['citation']}.")
+            else:
+                st.markdown("### No number")
+                st.caption(B.BELOW_BUBBLE_POINT)
+                for message in B.failed_checks(call, result["equation"]):
+                    st.caption(f"Check that failed: {result['equation']} {message}.")
+
+
 def calculator(vocabulary: dict[str, Any]) -> None:
+    contrast()
+    st.divider()
+    st.markdown("**Try it**")
+    outcomes = B.example_outcomes()
     left, right = st.columns([5, 6], gap="large")
     with left:
-        st.selectbox("Example", [e.title for e in B.EXAMPLES], key="example", on_change=on_example)
+        st.selectbox("Example (and what it ends in when nothing may be assumed)",
+                     [e.title for e in B.EXAMPLES], key="example", on_change=on_example,
+                     format_func=lambda title: f"{title}  ·  {B.OUTCOME_WORDS[outcomes[title]]}")
         st.selectbox("Quantity to compute", vocabulary["computable_targets"], key="target",
                      format_func=lambda symbol: TARGETS.get(symbol, symbol))
         st.text_area("Stated values, one per line: symbol = number unit", key="values", height=230)
@@ -202,7 +241,8 @@ def agent_view() -> None:
         st.info(f"This view is off. {missing}")
         st.caption("Every question in this view calls a paid model API, so a copy of the screen without "
                    "a key, such as a public one, leaves it off. The calculator and the equations need "
-                   "no model and no key.")
+                   "no model and no key. Recorded runs of the same agent are shown below.")
+        recorded_runs()
         return
     st.text_area("Question", key="question", height=140)
     st.selectbox("Model", B.MODELS, key="model")
@@ -225,6 +265,83 @@ def agent_view() -> None:
         st.markdown("**Tool calls**")
         st.dataframe([{"Tool": step["tool"], "Outcome": step["outcome"]} for step in answer["trace"]],
                      hide_index=True)
+    recorded_runs()
+
+
+def call_line(arguments: dict[str, Any]) -> str:
+    """What a recorded tool call was given, in one line."""
+    parts = [f"{name} {arguments[key]}" for key, name in (("target", "target"), ("eq_id", "equation"))
+             if arguments.get(key)]
+    parts += [f"{v['symbol']} = {v['value']:g} {v.get('unit') or ''}".strip()
+              for v in arguments.get("inputs") or []]
+    parts += [f"{axis.replace('_', ' ')}: {value.replace('_', ' ')}"
+              for axis, value in (arguments.get("context") or {}).items() if value and value != "unknown"]
+    return "; ".join(parts) or "-"
+
+
+def recorded_runs() -> None:
+    """Replay the recorded runs of the agent. Nothing is called: the records are shown as stored."""
+    document = R.load_runs()
+    if not document["runs"]:
+        return
+    answers = [turn["answer"] for run in document["runs"] for turn in run["turns"]]
+    events = [R.rule_events(answer) for answer in answers]
+    models = list(dict.fromkeys(run["model"] for run in document["runs"]))
+    st.divider()
+    st.markdown("**Recorded runs**")
+    st.caption(f"Real runs of this agent, recorded on {document['recorded_at'][:10]} (UTC) with "
+               f"{' and '.join(models)}: one run per question and model, nothing retried or left out. "
+               "Looking at them calls no model.")
+    st.caption("Two rules are enforced by code, not by the prompt. In these recordings the first (a "
+               "value passed to a calculation must be stated in the question) stopped "
+               f"{sum(len(e['calls_not_run']) for e in events)} tool calls, and the second (a number in "
+               "the model's text must come from the question or a tool result) withheld the model's "
+               f"text in {sum(e['text_withheld'] for e in events)} of {len(answers)} answers.")
+    questions = {q.id: q for q in R.QUESTIONS}
+    chosen = st.selectbox("Recorded question", list(questions), key="recorded",
+                          index=list(questions).index(R.FIRST_SHOWN),
+                          format_func=lambda qid: questions[qid].title)
+    st.caption(f"{questions[chosen].setup} Setting: {POLICIES[questions[chosen].policy].lower()}.")
+    runs = R.runs_of(document, chosen)
+    for column, run in zip(st.columns(len(runs), gap="large"), runs, strict=True):
+        with column:
+            st.markdown(f"**{run['model']}**")
+            if run["error"]:
+                st.error(f"This run failed and was recorded as it was. {run['error']}")
+            for turn in run["turns"]:
+                with st.chat_message("user"):
+                    st.write(turn["said"])
+                with st.chat_message("assistant"):
+                    show_recorded(turn["answer"])
+            with st.expander("The record as stored"):
+                st.json(run, expanded=False)
+
+
+def show_recorded(answer: dict[str, Any]) -> None:
+    """One recorded answer: the tool calls the model made, the lines code wrote from the tool result,
+    and under them the model's own text, unless a rule withheld it."""
+    for step in answer["trace"]:
+        outcome = step.get("error", step["outcome"]).split(":")[0]
+        st.markdown(f"Tool call `{step['tool']}` → **{outcome.replace('_', ' ')}**")
+        st.caption(f"What the model passed: {call_line(step['arguments'])}")
+    if not answer["trace"]:
+        st.caption("The model called no tool.")
+    by_code, by_model = R.parts(answer)
+    event = R.rule_events(answer)
+    if by_code:
+        st.caption("Written by code from the tool result:")
+        st.code(by_code, language=None, wrap_lines=True)
+    if by_model:
+        st.caption("The model's own text. Code checked the numbers in it, not the wording:"
+                   if by_code else "The model's own text. No calculation was run, so code wrote no line:")
+        st.markdown(by_model.replace("$", "\\$"))
+    if event["calls_not_run"]:
+        st.caption(f"Rule at work: {len(event['calls_not_run'])} call(s) were not run, because a value "
+                   "passed to them is not stated in the question.")
+    if event["text_withheld"]:
+        numbers = ", ".join(str(number) for number in answer["withheld_numbers"])
+        st.caption(f"Rule at work: the model's own text held a number ({numbers}) that is neither in "
+                   "the question nor in a tool result, so that text is not shown.")
 
 
 def catalog(vocabulary: dict[str, Any]) -> None:

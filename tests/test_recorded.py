@@ -26,6 +26,16 @@ def test_the_questions_are_distinct_and_use_a_known_setting():
     assert sum(len(q.turns) for q in R.QUESTIONS) == 11
 
 
+def test_an_answer_is_split_into_what_code_wrote_and_what_the_model_wrote():
+    line = "q = 560 stock_tank_barrel/day\nEquation: EQ_RATE_FROM_PI (source)"
+    note = "(The model's text is not shown, because it contained a number.)"
+    said = "The well makes 560 STB/day.\n\nThat is the rate at this drawdown."
+    assert R.parts({"text": f"{line}\n\n{said}", "explanation": said}) == (line, said)
+    assert R.parts({"text": f"{line}\n\n{note}", "explanation": ""}) == (f"{line}\n\n{note}", "")
+    assert R.parts({"text": said, "explanation": said}) == ("", said)  # no calculation in the answer
+    assert R.FIRST_SHOWN in [q.id for q in R.QUESTIONS]
+
+
 def test_records_survive_a_job_log_and_a_changed_one_is_refused():
     document = {"format": 1, "recorded_at": "t", "commit": "c", "runs": [{
         "id": "x", "model": "m", "policy": "ask", "error": None,
@@ -123,3 +133,15 @@ def test_rule_events_are_read_from_the_record():
             events = R.rule_events(turn["answer"])
             assert events["text_withheld"] == bool(turn["answer"]["withheld_numbers"])
             assert all(str(step["error"]).startswith("NOT_STATED") for step in events["calls_not_run"])
+
+
+@recorded
+def test_every_recorded_answer_splits_back_into_its_text():
+    for run in DOCUMENT["runs"]:
+        for turn in run["turns"]:
+            answer = turn["answer"]
+            by_code, by_model = R.parts(answer)
+            assert "\n\n".join(part for part in (by_code, by_model) if part) == answer["text"]
+            assert by_model == answer["explanation"]
+            # a withheld text leaves only what code wrote
+            assert not (answer["withheld_numbers"] and by_model)
