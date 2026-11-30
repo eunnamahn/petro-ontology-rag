@@ -1,0 +1,49 @@
+name: agent-demo
+# Manually triggered: an exploratory run of the LangGraph agent on the development set. The agent is
+# not an evaluation arm. Records and a summary are kept as a workflow artifact; nothing is committed.
+# Needs the repository secret ANTHROPIC_API_KEY. Every item calls a paid API.
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Model id"
+        default: "claude-haiku-5-5"
+      policy:
+        description: "ask (ask back) or declare (apply the declared defaults and list them)"
+        default: "ask"
+      lang:
+        description: "Language of the questions (en or ko)"
+        default: "en"
+      per_category:
+        description: "First N items of each category only (0 = all)"
+        default: "1"
+      limit:
+        description: "First N items only (0 = all)"
+        default: "0"
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[agent]"
+      - name: Run the agent on the development set
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          test -n "$ANTHROPIC_API_KEY" || { echo "::error::Add the ANTHROPIC_API_KEY repository secret"; exit 1; }
+          python scripts/run_agent_demo.py --set pilot_v0 --model "${{ inputs.model }}" \
+            --policy "${{ inputs.policy }}" --lang "${{ inputs.lang }}" \
+            --per-category ${{ inputs.per_category }} --limit ${{ inputs.limit }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: agent-demo-results
+          path: results/agent/
