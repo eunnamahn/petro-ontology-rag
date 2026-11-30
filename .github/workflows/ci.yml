@@ -13,7 +13,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - run: pip install -e ".[dev,ontology]"
+      - run: pip install -e ".[dev,ontology,agent]"
       - run: ruff check src tests scripts
       - run: python -m petropi.ontology.shacl_check  # ontology quality gates
       - run: python -m pytest -q

@@ -1,3 +1,5 @@
+import math
+
 import pytest
 
 from petropi.physics.catalog import CATALOG
@@ -104,6 +106,49 @@ def test_pressure_below_bubble_point_implies_two_phase():
     assert mpa.status == "abstained"  # 15 MPa = 2176 psi, still above pwf 1900 psi
     ok = run("EQ_RATE_FROM_PI", base + [ExtractedInput(symbol="Pb", value=1500, unit="psi")])
     assert ok.status == "computed"
+
+
+@pytest.mark.parametrize("symbol", ["k", "S", "rw"])
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_a_value_that_is_not_a_finite_number_is_refused(symbol, value):
+    # comparisons with NaN are false, so the positivity and bracket checks alone would let it pass
+    out = run("EQ_PI_RADIAL_SS", inputs(**{symbol: (value, FIELD[symbol][1])}))
+    assert out.status == "abstained" and out.value is None
+    assert [(f.code, f.symbol) for f in out.validation.failures] == [(FailureCode.NONPHYSICAL, symbol)]
+    assert "not a finite number" in out.validation.failures[0].message
+
+
+def test_a_value_that_is_not_a_number_is_refused_even_if_the_equation_does_not_use_it():
+    # Pb is no input of the equation, but the phase is derived from it
+    bad = inputs() + [ExtractedInput(symbol="Pb", value=float("nan"), unit="psi")]
+    vr = validate(SS, bad)
+    assert not vr.passed and [(f.code, f.symbol) for f in vr.failures] == [(FailureCode.NONPHYSICAL, "Pb")]
+
+
+def test_a_unit_conversion_that_overflows_is_refused():
+    out = run("EQ_PI_RADIAL_SS", inputs(k=(1e308, "darcy")))  # 1e311 md is not representable
+    assert out.status == "abstained"
+    assert [(f.code, f.symbol) for f in out.validation.failures] == [(FailureCode.NONPHYSICAL, "k")]
+
+
+def test_a_result_that_is_not_a_finite_number_is_refused():
+    # every input is a positive finite number, but the division overflows
+    out = run("EQ_PI_RADIAL_SS", inputs(mu=(1e-320, "cP")))
+    assert out.status == "abstained" and out.value is None
+    assert [(f.code, f.symbol) for f in out.validation.failures] == [(FailureCode.NONPHYSICAL, None)]
+    assert "refused" in out.log[0]
+
+
+def test_a_numerical_failure_inside_an_equation_is_refused(monkeypatch):
+    from petropi.physics import equations
+
+    def overflowing(**_):
+        return math.exp(1000.0)  # raises OverflowError
+
+    monkeypatch.setitem(equations.REGISTRY, SS.implemented_by, overflowing)
+    out = run("EQ_PI_RADIAL_SS", inputs())
+    assert out.status == "abstained" and out.value is None
+    assert "OverflowError" in out.validation.failures[0].message
 
 
 def _well(skin, rw=0.4):
