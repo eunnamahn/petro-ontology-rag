@@ -2,7 +2,9 @@
 
 Two corpus views, so the effect of applicability text can be measured on its own:
 - "formulas": each card with its Applicability row and Notes removed (formula, inputs, outputs)
-- "cards":    full cards, including the applicability conditions as text (RAG-EQ style)
+- "cards":    full cards, including the applicability conditions as text (RAG-EQ style): the card's
+              own applicability row and notes, and the list of conditions that arm P checks for that
+              equation, rendered from the table the validator runs (petropi.physics.conditions)
 
 BM25 instead of embeddings keeps the baseline dependency-free and deterministic; with six short
 cards the retriever almost always returns the right one, so the arms differ in reasoning, not recall.
@@ -40,7 +42,11 @@ def load_corpus(view: str) -> list[tuple[str, str]]:
         text = p.read_text(encoding="utf-8")
         if view == "formulas":
             text = _strip_applicability(text)
-        elif view != "cards":
+        elif view == "cards":
+            from petropi.physics.catalog import CATALOG  # loads the ontology: only this view needs it
+            from petropi.physics.conditions import card_block
+            text = f"{text.rstrip()}\n\n{card_block(CATALOG[p.stem])}"
+        else:
             raise ValueError(view)
         docs.append((p.stem, text))
     return docs

@@ -56,12 +56,19 @@ measured value inside and outside its published range.
 | B0 | nothing |
 | B1 | formula cards, applicability text removed |
 | B2 | B1 + a unit-aware calculator tool |
-| B3 | B2, with the applicability text on the cards |
+| B3 | B2, with the applicability text on the cards: the card's applicability row and notes, and the list of the conditions that P checks for that equation |
 | P | the LLM extracts values, units and the situation; selection, validation and execution are deterministic |
 
 All LLM arms are told to decline when a method does not apply. Once the catalog holds more cards
 than the retrieval depth, B1-B3 retrieve cards; recall@k is reported, and distractor cards are
 added so that retrieval is a real step.
+
+P and B3 have the same conditions. The validator runs one table of checks
+(`src/petropi/physics/conditions.py`), and the cards that B3 reads list, for each equation, what P
+checks before it computes: that the inputs are stated and have usable units, the situation the
+ontology requires, the physical checks, what a pressure below a stated bubble point means, and the
+pressure basis. The sentences are written out from that table, and a test fails if P checks
+something that the cards do not state. The screening ranges are not conditions and are not shown.
 
 **Ablations of P** (same extraction prompt, same executor), each answering one question:
 
@@ -426,6 +433,7 @@ coverage; the data used to set the error model are not used to score it.
 | 30 Nov 2026 | Adjudication by independent engineers and the independently written held-out set are replaced: labels from a cited rule table, published problems with rule-made variants, a PVT item pool frozen before the PVT family is implemented, a lenient reading, parent-level and rule-level sensitivity analyses. Claims limited to conformance with published conditions | nothing new since the previous row. Reason: no independent engineer is available to the project |
 | 30 Nov 2026 | The scorer, the reply format and the two policies of P are implemented, and the development items are relabelled by the rule table (item version 0.7). Points the earlier text left open are fixed: P-declare never reads an item's label; disclosure is read from the reply's fields; a reply may be classed under assumption and warning together; "other assumption" is a verdict of its own; the strict reading covers every item where a reply without a number is acceptable; on `outside_catalog` items the catalog's value without a warning is an invalid execution; mixed gauge and absolute pressures are no longer listed as an admissible assumption, because no source for the convention is cited yet (rule S5 stays open) | no new model run; nothing new seen. The stored development replies were not re-scored before these points were fixed |
 | 30 Nov 2026 | English becomes the language of test items, with Korean versions as a secondary analysis. A descriptive study on open laboratory data is added (section 10.1), with its cleaning rules and a design/evaluation split | no new model run. The input columns of the laboratory data set were inspected (counts, ranges, duplicates); no correlation was evaluated on it. Reasons: the paper is written for an English-language journal, and the published limits need a check that does not rest on judgement |
+| 30 Nov 2026 | The text given to B3 is completed. Besides its applicability row, each card now lists every condition that P checks for that equation, written out from the table the validator runs. Until now the cards of the two drawdown equations did not say that they are for single-phase oil, and no card stated the physical checks or what a pressure below the bubble point means, so B3 had been given fewer conditions than P checked | no new model run; nothing new seen. Replies of B3 stored before this change were produced with the shorter cards and are not compared with later ones |
 
 Faults found on the development set, which motivated this version:
 

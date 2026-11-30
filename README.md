@@ -70,7 +70,7 @@ term: 0, 1/2, 1/2, 3/4), PI from a production test, and rate from PI.
 | Read from the ontology (TTL) | Written in Python |
 | --- | --- |
 | Which equations exist, their inputs and output | The equation functions themselves (allow-list) |
-| Canonical unit and screening range of each variable | Physical constraints: re > rw, pwf < pe, positive log-term denominator |
+| Canonical unit and screening range of each variable | Physical constraints, in one table (`physics/conditions.py`): re > rw, pwf < pe, positive log-term denominator |
 | The situation each equation requires on the four axes | Phase inferred from the bubble point; gauge/absolute pressure mixing |
 | Source of each equation | The selection rule |
 | Default assumptions and their sources (applied only by the P-declare policy) | |
@@ -106,7 +106,7 @@ Comparison arms add one thing at a time:
 | B0 | nothing |
 | B1 | formula cards, applicability text removed |
 | B2 | B1 + a unit-aware calculator tool |
-| B3 | B2, with the applicability text on the cards |
+| B3 | B2, with the applicability text on the cards, including every condition that P checks (written out from the validator's own table) |
 | P | the LLM only extracts values, units and the situation; selection, validation and execution are deterministic. If the answer depends on something the question does not state, P asks for it |
 | P-declare | P, but applying the default assumptions declared in the ontology and stating them |
 
@@ -133,6 +133,7 @@ reply on the `baseline-results` branch.
 | `physics/equations.py` | Allow-listed PI and rate functions. Constant 1/141.2 as in the cited textbook. |
 | `physics/catalog.py` | Equation specs, generated from the ontology. |
 | `physics/validator.py` | Missing variables, dimensions and conversion, physical constraints, gauge/absolute pressure mixing, phase from the bubble point, situation conflicts; cautions for values outside the screening ranges. Reports all failures at once. |
+| `physics/conditions.py` | The table of physical checks that the validator runs, and the same conditions as sentences for the cards that arm B3 reads. |
 | `physics/executor.py` | The only path to a number: validate, then call. No `eval`. |
 | `baselines/runner.py`, `baselines/calculator.py`, `baselines/retrieval.py` | Arms B0-B3: prompt, BM25 over the formula cards, a calculator that evaluates a safe arithmetic AST with units. |
 | `baselines/proposed.py` | Arm P: extraction prompt built from the ontology vocabulary, deterministic selection with two default policies (ask, declare), guarded execution. |

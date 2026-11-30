@@ -2,16 +2,16 @@
 
 Hard checks refuse: a missing input, a unit of the wrong dimension, mixed gauge and absolute pressures,
 a non-physical value, a stated situation the equation does not cover. They are the rules of
-benchmark/label_rules.md. The numeric screening bounds of the ontology have no published source, so a
-value outside them is reported as a caution and the calculation still runs.
+benchmark/label_rules.md, and petropi.physics.conditions lists them as the sentences that arm B3
+reads on the formula cards. The numeric screening bounds of the ontology have no published source, so
+a value outside them is reported as a caution and the calculation still runs.
 """
 
 from __future__ import annotations
 
-import math
-
 import pint
 
+from petropi.physics.conditions import PHYSICAL, PRESSURES
 from petropi.physics.units import pressure_reference, to_canonical
 from petropi.schemas import (
     Caution,
@@ -23,29 +23,11 @@ from petropi.schemas import (
     ValidationResult,
 )
 
-_PRESSURES = ("pe", "pwf", "Pb")
-
 
 def _physical_checks(v: dict[str, float]) -> list[Failure]:
-    out: list[Failure] = []
-
-    def bad(sym: str, msg: str) -> None:
-        out.append(Failure(code=FailureCode.NONPHYSICAL, symbol=sym, message=msg))
-
-    for sym in ("k", "h", "mu", "Bo", "re", "rw"):
-        if sym in v and v[sym] <= 0:
-            bad(sym, f"{sym} must be positive (got {v[sym]:g})")
-    if "re" in v and "rw" in v and v["re"] <= v["rw"]:
-        bad("re", f"drainage radius re={v['re']:g} ft must exceed wellbore radius rw={v['rw']:g} ft")
-    if "pe" in v and "pwf" in v and v["pwf"] >= v["pe"]:
-        bad("pwf", f"pwf={v['pwf']:g} psi must be below pe={v['pe']:g} psi for production")
-    if "q" in v and v["q"] < 0:
-        bad("q", "rate must be non-negative")
-    if {"re", "rw", "S"} <= v.keys() and v["re"] > v["rw"] > 0 \
-            and math.log(v["re"] / v["rw"]) + v["S"] <= 0:
-        rw_eff = v["rw"] * math.exp(-v["S"])
-        bad("S", f"skin {v['S']:g} gives an effective wellbore radius {rw_eff:.4g} ft >= re")
-    return out
+    """Run the table of physical checks (petropi.physics.conditions) on the values that are present."""
+    return [Failure(code=FailureCode.NONPHYSICAL, symbol=c.symbol, message=c.message(v))
+            for c in PHYSICAL if all(s in v for s in c.symbols) and c.violated(v)]
 
 
 def _derived_phase(by_sym: dict[str, ExtractedInput]) -> str | None:
@@ -116,7 +98,7 @@ def validate(spec: EquationSpec, inputs: list[ExtractedInput],
                             "and its unit"))
 
     # mixed gauge/absolute pressures cannot be subtracted
-    refs = {s: pressure_reference(by_sym[s].unit) for s in _PRESSURES if s in by_sym}
+    refs = {s: pressure_reference(by_sym[s].unit) for s in PRESSURES if s in by_sym}
     explicit = {r for r in refs.values() if r != "unspecified"}
     if len(explicit) > 1:
         failures.append(Failure(code=FailureCode.UNIT_MISMATCH, symbol="pwf",
