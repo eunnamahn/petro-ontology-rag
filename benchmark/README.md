@@ -120,6 +120,11 @@ perfect extraction both give an acceptable reply on every graded development ite
 execution (tested), so their errors in a real run come from extraction, which is measured
 separately.
 
+The applicability text that B3 reads lists every condition the proposed system checks, written out
+from the same table (`src/petropi/physics/conditions.py`). The two arms differ in how the
+conditions are applied, by a language model reading them or by code, not in which conditions they
+have.
+
 - Locally: put `ANTHROPIC_API_KEY=...` in `.env` (git-ignored), then
   `python scripts/run_baselines.py --set pilot_v0 --repeats 3 --lang en`. `--lang ko` asks the
   Korean versions; `--arms B3 P P-declare` selects arms; `--backend ollama` uses a local model.

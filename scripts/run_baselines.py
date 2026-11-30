@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from petropi.baselines.llm import make_client  # noqa: E402
 from petropi.baselines.proposed import ARM_NAMES, run_item_p  # noqa: E402
-from petropi.baselines.runner import ARMS, LANGUAGES, run_item  # noqa: E402
+from petropi.baselines.runner import ARMS, LANGUAGES, run_item, select_items  # noqa: E402
 from petropi.baselines.scoring import score, summarize, usable  # noqa: E402
 
 DEVELOPMENT_SETS = {"pilot_v0", "pvt_dev"}
@@ -50,6 +50,8 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--lang", default="en", choices=LANGUAGES, help="language of the questions")
     ap.add_argument("--limit", type=int, default=0, help="first N items only (smoke test)")
+    ap.add_argument("--per-category", type=int, default=0,
+                    help="first N items of each category only (smoke test that tries every kind of item)")
     ap.add_argument("--max-tokens", type=int, default=8192,
                     help="output limit per call; hidden reasoning counts against it")
     a = ap.parse_args()
@@ -58,8 +60,7 @@ def main():
     load_env()
     items = [json.loads(x) for x in (ROOT / "benchmark" / f"{a.set}.jsonl").read_text(encoding="utf-8")
              .splitlines() if x.strip()]
-    if a.limit:
-        items = items[: a.limit]
+    items = select_items(items, a.limit, a.per_category)
     client = make_client(a.backend, a.model, max_tokens=a.max_tokens)
     # One directory per benchmark version and language: runs on different versions must never be
     # compared or overwrite each other, and every result names the language it was asked in.

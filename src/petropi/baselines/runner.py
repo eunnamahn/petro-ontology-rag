@@ -156,6 +156,20 @@ def question_of(item: dict, lang: str = "en") -> str:
     raise KeyError(f"{item['qid']} has no {lang!r} version of the question")
 
 
+def select_items(items: list[dict], limit: int = 0, per_category: int = 0) -> list[dict]:
+    """A part of a benchmark file for a smoke test: the first `per_category` items of each category
+    (so every kind of item is tried), then the first `limit` of what is left. 0 means no cut."""
+    if per_category:
+        seen: dict[str, int] = {}
+        kept = []
+        for it in items:
+            seen[it["category"]] = seen.get(it["category"], 0) + 1
+            if seen[it["category"]] <= per_category:
+                kept.append(it)
+        items = kept
+    return items[:limit] if limit else items
+
+
 _retrievers: dict[str, BM25] = {}
 
 

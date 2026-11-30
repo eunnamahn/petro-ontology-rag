@@ -20,5 +20,12 @@ Systems*. Prentice Hall. ISBN 0-13-658683-X. Abbreviated **EHE 1994** below.
 card becomes "verified" when the author has confirmed the passage (`benchmark/label_rules.md`,
 section 6).
 
+Arm B3 reads each card with a block appended, "Conditions for use", that lists every condition the
+proposed system checks before it evaluates that equation. The block is not stored in these files:
+`src/petropi/physics/conditions.py` writes it from the table of checks that the validator runs and
+from the situation the ontology requires, so the text and the checks cannot drift apart
+(`tests/test_conditions.py`). Arms B1 and B2 read the cards without the applicability row, the
+notes and this block.
+
 Field units throughout: k in md, h in ft, μ in cp, B in RB/STB, pressures in psi, q in STB/d.
 Every worked check below is an automated test in `tests/test_textbook_examples.py`.

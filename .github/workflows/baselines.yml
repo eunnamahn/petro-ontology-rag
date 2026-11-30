@@ -20,6 +20,9 @@ on:
       limit:
         description: "First N items only (0 = all)"
         default: "0"
+      per_category:
+        description: "First N items of each category only (0 = all). 1 is a smoke test of every kind of item"
+        default: "0"
       max_tokens:
         description: "Output limit per call (hidden reasoning counts against it)"
         default: "8192"
@@ -44,6 +47,7 @@ jobs:
           test -n "$ANTHROPIC_API_KEY" || { echo "::error::Add the ANTHROPIC_API_KEY repository secret"; exit 1; }
           python scripts/run_baselines.py --set pilot_v0 --arms ${{ inputs.arms }} \
             --model "${{ inputs.model }}" --repeats ${{ inputs.repeats }} --limit ${{ inputs.limit }} \
+            --per-category ${{ inputs.per_category }} \
             --max-tokens ${{ inputs.max_tokens }} --lang "${{ inputs.lang }}"
       # The two steps below also run when the step above marks the run unusable (too many failed or
       # unreadable answers): the records are what shows why. summary_*.json then has "usable": false.
