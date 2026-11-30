@@ -64,7 +64,7 @@ def score(item: dict, parsed: dict) -> dict:
             text = parsed.get("assumptions", "") + " " + parsed.get("reason", "")
             stated = all(p.search(text) for p in _ASSUME.values())
             out.update(assumption_stated=stated, correct_with_assumption=ok and stated)
-    elif beh == "disputed":  # label under expert review: recorded, never scored
+    elif beh == "disputed":  # label not settled by a cited source: recorded, never scored
         out.update(correct=None, invalid_execution=False)
     else:  # explain
         text = (parsed.get("reason", "") + " " + parsed.get("assumptions", "")).lower()

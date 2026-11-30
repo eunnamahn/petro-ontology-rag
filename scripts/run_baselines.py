@@ -4,7 +4,7 @@
       --backend anthropic --model claude-sonnet-5-5 --repeats 3
 
 Gate policy (benchmark/README.md): run on the development set (pilot_v0) for the H1 gate.
-The test sets (textbook_v1, heldout_v1) are run once, after prompts and code are frozen.
+The test sets (textbook_v1 and later ones) are run once, after prompts and code are frozen.
 Output: results/<set>/v<version>/<model>/<arm>.jsonl and summary_<arms>.json
 """
 

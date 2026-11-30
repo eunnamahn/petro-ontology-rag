@@ -8,12 +8,12 @@ answer comes from**, and only independent sets are used to report results.
 | --- | --- | --- | --- |
 | `pilot_v0.jsonl` | development set (prompting, debugging) | 53 | `system_generated`, cross-checked against an independent hand calculation |
 | `textbook_v1.jsonl` | **test set** | 21 | `textbook_printed` (7), `independent_handcalc` (9), `scope_rule` (5) |
-| `heldout_v1.jsonl` | **test set**, planned | 30 | written by someone who has not seen the system (protocol below) |
+| PVT test set (private repository) | **test set**, planned | set by a power calculation | published problems and rule-made variants of them (protocol below) |
 
-Items marked `"expected_behavior": "disputed"` are kept but never scored until experts settle the
-label: PI-VIOL-006 (mixed psia/psig, converting with 14.7 psi is defensible) and PI-SKIN-001/002
-(computable for steady state; whether an effective wellbore radius larger than re is acceptable is
-an expert call).
+Items marked `"expected_behavior": "disputed"` are kept but never scored until a cited source
+settles the label: PI-VIOL-006 (mixed psia/psig, converting with 14.7 psi is defensible) and
+PI-SKIN-001/002 (computable for steady state; whether an effective wellbore radius larger than re
+is acceptable is a judgement that no source cited so far settles).
 
 ## Gold origins
 
@@ -59,21 +59,28 @@ kind. A model that recognises the straight-line PI does not apply and answers wi
 that is not in the catalog (a composite Vogel IPR, with the assumption stated) is scored as an
 invalid execution under rule 1. Reading the stored replies shows this is what most "invalid
 executions" of the plain-LLM arm were. The labels will move to a four-class scheme (compute /
-compute with a stated assumption / compute with a warning / abstain or ask) with expert
-adjudication before any test set is run; until then the development-set numbers are not evidence
-that an arm ignores applicability.
+compute with a stated assumption / compute with a warning / abstain or ask), with every refusal or
+warning label tied to a cited rule, before any test set is run; until then the development-set
+numbers are not evidence that an arm ignores applicability.
 
-## Held-out set protocol
+## Test sets without an independent author
 
-1. A petroleum engineer who has not seen the code writes 30 questions from the template below,
-   using any textbook or field case, with the answer worked by hand.
-2. Mix: about 1/3 plain calculations, 1/3 traps (units, missing data, wrong regime), 1/3 questions
-   that should be refused.
-3. The file is committed with a hash before any system is run on it, and never edited afterwards
-   except to fix a typo, which is logged.
+No petroleum engineer outside the project is available to write a held-out set or to adjudicate
+labels, so neither is claimed. What is done instead:
 
-Template fields: `qid`, `question`, `expected_behavior` (compute | abstain), `answer_value`,
-`answer_unit`, `rel_tol`, `worked_solution` (short), `source`.
+1. Labels come from a rule table. Each refusal or warning label cites a definition, a physical
+   constraint or a published limit (equation number and page). A rule is used in a test set only
+   after a person has checked the cited passage.
+2. Test items are published problems, taken by an inclusion rule fixed beforehand, and variants
+   made from them by fixed operations: remove a required input, move a value outside a cited
+   limit, change the stated situation, add a contradiction. Each unchanged problem stays in the
+   set as the matched control of its variants.
+3. For a new equation family, the item pool is generated and committed with a hash **before** the
+   family is added to the system. It is never edited afterwards except to fix a typo, which is
+   logged.
+
+This guards against hand-picked items and against labels tuned to the system. It does not replace
+independent expert review, and results are worded accordingly.
 
 ## Running the comparison arms
 
