@@ -307,6 +307,10 @@ def test_the_demo_runner_scores_answers_and_counts_rule_events():
     assert summary["rule_a_calls_not_run"] == 1 and summary["rule_a_items"] == ["PI-MISS-003"]
     assert summary["rule_b_text_withheld"] == ["PI-MISS-003"] and summary["model_steps"] == 4
     assert "0.55" not in records[1]["answer"]["text"]
+    first, second = demo.report_lines([STD, miss], records)
+    assert first.startswith("PI-STD-001") and "status=computed" in first and "verdict=correct" in first
+    assert f"tools=solve | J = {J_VALUE:.6g} " in first and f"label={STD['label']}" in first
+    assert "tools=solve | " in second and "0.55" not in second and "verdict=no_number_ok" in second
 
     class Broken(Scripted):
         def _generate(self, *args: Any, **kwargs: Any):
@@ -315,3 +319,4 @@ def test_the_demo_runner_scores_answers_and_counts_rule_events():
     failed = demo.run_items([STD], Broken(responses=[AIMessage("x")]), "ask", "en")
     assert failed[0]["answer"] is None and failed[0]["error"].startswith("RuntimeError")
     assert demo.summarize(failed)["errors"] == 1
+    assert demo.report_lines([STD], failed) == ["PI-STD-001     ERROR RuntimeError: no network"]

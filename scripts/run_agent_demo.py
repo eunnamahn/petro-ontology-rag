@@ -5,7 +5,8 @@
 One conversation and one run per item. Each checked answer is scored with the benchmark scorer, and
 the events of the agent's own rules are counted: calls that were not run because a value was not
 stated (rule A) and answers whose prose was withheld (rule B).
-Output: results/agent/<set>/v<version>/<lang>/<model>/<policy>.jsonl and summary_<policy>.json
+Output: results/agent/<set>/v<version>/<lang>/<model>/<policy>.jsonl and summary_<policy>.json,
+and on standard output one line per item followed by the summary.
 Development sets only. Every item calls a paid API (key from ANTHROPIC_API_KEY or .env).
 """
 
@@ -45,6 +46,28 @@ def run_items(items: list[dict], model: Any, policy: str, lang: str, max_steps: 
             record["error"] = f"{type(e).__name__}: {e}"
         records.append(record)
     return records
+
+
+def report_lines(items: list[dict], records: list[dict]) -> list[str]:
+    """One line per item for the job log: label, status, verdict, tools called and how the answer starts.
+
+    For a computed value, a question back and a refusal, the first line of the answer is written by
+    code from the tool result. For an answer without a calculation it is the start of the model's
+    explanation (150 characters at most), or the note that the explanation was withheld.
+    The artifact with the full records cannot be fetched from every environment; the log can."""
+    labels = {it["qid"]: str(it.get("label", "")) for it in items}
+    lines = []
+    for r in records:
+        if not r["answer"]:
+            lines.append(f"{r['qid']:14s} ERROR {r['error']}")
+            continue
+        answer = r["answer"]
+        tools = ",".join(step["tool"] for step in answer["trace"]) or "-"
+        first = (answer["text"].splitlines() or [""])[0]
+        lines.append(f"{r['qid']:14s} label={labels.get(r['qid'], ''):24s} status={answer['status']:14s} "
+                     f"verdict={r['score']['verdict']:13s} steps={answer['steps']} tools={tools} "
+                     f"| {first[:150]}")
+    return lines
 
 
 def summarize(records: list[dict]) -> dict[str, Any]:
@@ -90,6 +113,7 @@ def main() -> None:
                "exploratory": True, **summarize(records)}
     (out / f"summary_{a.policy}.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2),
                                                   encoding="utf-8")
+    print("\n".join(report_lines(items, records)))
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     if summary["errors"] == summary["items"]:
         sys.exit("no item could be run")
