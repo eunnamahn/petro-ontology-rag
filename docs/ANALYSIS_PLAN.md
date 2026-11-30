@@ -144,10 +144,10 @@ Labelling principles:
      the limit gives `ABSTAIN`. A reported range of the data behind a correlation, with no such
      statement, gives `COMPUTE_WITH_WARNING`.
 
-   A `published` rule is `two_source` when the original publication and a second publication give
-   the same limit, `single_source` when only one could be checked, and `conflict` when they
-   differ. A conflict is settled by the original publication; until a person has checked it, the
-   rule's items stay out of test sets. Agreement between two sources guards against transcription
+   A `published` rule is `two_source` when two publications give the same limit (one of them the
+   original paper, where the limit comes from one), `single_source` when only one could be
+   checked, and `conflict` when they differ. A conflict is settled by the original publication;
+   until a person has checked it, the rule's items stay out of test sets. Agreement between two sources guards against transcription
    and abbreviation errors. It is not independent expert judgement and is not reported as such.
    An item whose label would need a judgement that no rule covers is not written into a test set.
 5. A rule enters a test set only after a person has checked the cited passage. The primary
@@ -204,8 +204,8 @@ and model; agreement is reported. A refusal that shows a number marked as not va
 ### 4.4 Where test items come from
 
 No item is written freely for a test set, by a person or by an AI tool. `textbook_v1` was built
-before this rule; how its items were chosen is described in `benchmark/README.md`. Sets built from
-now on use three sources:
+before this rule; its composition is described in `benchmark/README.md`. Sets built from now on
+use three sources:
 
 - **Published problems.** Worked examples and exercises from textbooks, taken by an inclusion rule
   fixed beforehand: every problem in the listed chapters whose target is a quantity in scope. The
