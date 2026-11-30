@@ -5,9 +5,16 @@ a non-physical value, a stated situation the equation does not cover. They are t
 benchmark/label_rules.md, and petropi.physics.conditions lists them as the sentences that arm B3
 reads on the formula cards. The numeric screening bounds of the ontology have no published source, so
 a value outside them is reported as a caution and the calculation still runs.
+
+One check is about the code path and not about the question, so the cards have no sentence for it:
+a value that is not a finite number (NaN or infinity, from a malformed extraction or tool call, or
+from a unit conversion that overflows) is refused. Comparisons with NaN are false, so without this
+check such a value would pass every test below.
 """
 
 from __future__ import annotations
+
+import math
 
 import pint
 
@@ -67,6 +74,11 @@ def validate(spec: EquationSpec, inputs: list[ExtractedInput],
     converted: dict[str, float] = {}
     log: list[str] = []
 
+    # 0. every stated value is a number, whether or not this equation uses it
+    not_finite = sorted({i.symbol for i in inputs if not math.isfinite(i.value)})
+    failures += [Failure(code=FailureCode.NONPHYSICAL, symbol=s, message=f"{s} is not a finite number")
+                 for s in not_finite]
+
     # 1. presence
     for var in spec.variables:
         if var.required and var.symbol not in by_sym:
@@ -76,7 +88,7 @@ def validate(spec: EquationSpec, inputs: list[ExtractedInput],
     # 2. dimension + conversion, 3. screening range (caution only)
     for var in spec.variables:
         inp = by_sym.get(var.symbol)
-        if inp is None:
+        if inp is None or var.symbol in not_finite:
             continue
         try:
             val = to_canonical(inp.value, inp.unit, var.canonical_unit)
@@ -84,6 +96,10 @@ def validate(spec: EquationSpec, inputs: list[ExtractedInput],
             failures.append(Failure(code=FailureCode.UNIT_MISMATCH, symbol=var.symbol,
                                     message=f"{var.symbol}: cannot use '{inp.unit}' as "
                                             f"{var.canonical_unit} ({type(e).__name__})"))
+            continue
+        if not math.isfinite(val):
+            failures.append(Failure(code=FailureCode.NONPHYSICAL, symbol=var.symbol,
+                                    message=f"{var.symbol} in {var.canonical_unit} is not a finite number"))
             continue
         converted[var.symbol] = val
         if inp.unit.strip() and abs(val - inp.value) > 1e-12 * max(1.0, abs(val)):

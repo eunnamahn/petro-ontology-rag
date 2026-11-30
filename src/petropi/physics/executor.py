@@ -1,6 +1,11 @@
-"""The only path to a number: validate, then call an allow-listed function. No eval/exec."""
+"""The only path to a number: validate, then call an allow-listed function. No eval/exec.
+
+A result is returned only if it is a finite number: a calculation that overflows or fails
+numerically on inputs that passed every check is refused, not reported as inf or NaN."""
 
 from __future__ import annotations
+
+import math
 
 from petropi.physics.catalog import CATALOG
 from petropi.physics.equations import REGISTRY, NonPhysicalResult
@@ -36,6 +41,15 @@ def run(eq_id: str, inputs: list[ExtractedInput], ctx: QueryContext | None = Non
         vr.passed = False
         vr.failures.append(Failure(code=FailureCode.NONPHYSICAL, symbol="S", message=str(e)))
         return Outcome(eq_id=eq_id, status="abstained", validation=vr, log=[f"refused: NONPHYSICAL {e}"])
+    except (ArithmeticError, ValueError) as e:  # overflow, division by zero, math domain
+        value, problem = math.nan, f"the calculation failed numerically ({type(e).__name__})"
+    else:
+        problem = "the result is not a finite number"
+    if not math.isfinite(value):
+        vr.passed = False
+        vr.failures.append(Failure(code=FailureCode.NONPHYSICAL, message=problem))
+        return Outcome(eq_id=eq_id, status="abstained", validation=vr,
+                       log=[f"refused: NONPHYSICAL {problem}"])
     call = ", ".join(f"{k}={v:.6g}" for k, v in args.items())
     log = [*vr.conversion_log, *(f"caution: {c.message}" for c in vr.cautions),
            f"{spec.implemented_by}({call}) = {value:.6g} {spec.output.canonical_unit}"]
