@@ -76,6 +76,20 @@ def test_env_file_fills_only_what_is_not_set(tmp_path, monkeypatch):
     B.load_env(tmp_path / "missing.env")
 
 
+@pytest.mark.parametrize("reader", ["demo", "agent"])
+def test_env_file_saved_with_a_byte_order_mark_is_read(tmp_path, monkeypatch, reader):
+    """Some Windows editors put a byte-order mark first. It must not become part of the first name."""
+    if reader == "agent":
+        pytest.importorskip("langgraph")
+        from petropi.agent.ask import load_env
+    else:
+        load_env = B.load_env
+    (tmp_path / ".env").write_bytes(b"\xef\xbb\xbf" + b"PETRO_DEMO_BOM=value\n")
+    monkeypatch.delenv("PETRO_DEMO_BOM", raising=False)
+    load_env(tmp_path / ".env")
+    assert os.environ.pop("PETRO_DEMO_BOM") == "value"
+
+
 def test_agent_view_says_what_is_missing(monkeypatch):
     pytest.importorskip("langgraph")
     pytest.importorskip("langchain_anthropic")
@@ -84,6 +98,29 @@ def test_agent_view_says_what_is_missing(monkeypatch):
     assert not ready and "ANTHROPIC_API_KEY is not set" in missing
     monkeypatch.setenv("ANTHROPIC_API_KEY", "not-a-real-key")
     assert B.agent_ready() == (True, "")
+
+
+
+def test_the_hosted_requirements_are_the_declared_dependencies():
+    """A hosted copy installs demo/requirements.txt alone. It has to name the package's own dependencies
+    and the demo extra, each pinned inside the declared range. The agent packages stay out, so the
+    model view is off there."""
+    import tomllib
+
+    from packaging.requirements import Requirement
+
+    root = Path(APP).parents[3]
+    project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    declared = {r.name: r for r in map(Requirement, [*project["dependencies"],
+                                                    *project["optional-dependencies"]["demo"]])}
+    lines = (Path(APP).parent / "requirements.txt").read_text(encoding="utf-8").splitlines()
+    pinned = {r.name: r for r in map(Requirement, filter(None, (x.split("#")[0].strip() for x in lines)))}
+    assert sorted(pinned) == sorted(declared)
+    for name, requirement in pinned.items():
+        (pin,) = requirement.specifier
+        assert pin.operator == "==" and declared[name].specifier.contains(pin.version), name
+    agent = {Requirement(r).name for r in project["optional-dependencies"]["agent"]}
+    assert not agent & set(pinned)
 
 
 # --- the screen ----------------------------------------------------------------------------------

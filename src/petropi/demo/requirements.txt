@@ -1,0 +1,10 @@
+# Read by Streamlit Community Cloud, which looks in the directory of the entry point (app.py) first.
+# It installs these packages and runs app.py from a checkout; the package itself is not installed
+# there, so app.py puts src/ on the import path. The agent packages are left out on purpose: without
+# them and without a key the model view stays off, and a public copy cannot spend anything.
+# Versions are the ones the screen was tested with. tests/test_demo.py checks this file against
+# pyproject.toml, and the CI job "hosted-demo" runs the screen from this file alone.
+pint==0.25.3
+pydantic==2.14.4
+rdflib==7.6.0
+streamlit==1.67.0

@@ -7,18 +7,28 @@ Three views. "Calculator" needs no model and no key: typed values go to ``solve`
 the MCP server exposes, and the screen shows a number only when every check passed. "Ask in words"
 puts a model in front of the same tools and is offered only when a key is set. "Equations" lists what
 the ontology declares.
+
+A hosted copy (Streamlit Community Cloud) installs ``requirements.txt`` from this directory and runs
+this file from a checkout, without installing the package. For that case the ``src`` directory is put
+on the import path below.
 """
 
 from __future__ import annotations
 
 import re
+import sys
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
 import streamlit as st
 
-from petropi.agent import tools as T
-from petropi.demo import backend as B
+SRC = str(Path(__file__).resolve().parents[2])
+if SRC not in sys.path:
+    sys.path.insert(0, SRC)
+
+from petropi.agent import tools as T  # noqa: E402
+from petropi.demo import backend as B  # noqa: E402
 
 UNIT_NAMES = {"stock_tank_barrel/day/psi": "STB/day/psi", "stock_tank_barrel/day": "STB/day"}
 STATUS_NOTES = {
@@ -190,6 +200,9 @@ def agent_view() -> None:
     ready, missing = B.agent_ready()
     if not ready:
         st.info(f"This view is off. {missing}")
+        st.caption("Every question in this view calls a paid model API, so a copy of the screen without "
+                   "a key, such as a public one, leaves it off. The calculator and the equations need "
+                   "no model and no key.")
         return
     st.text_area("Question", key="question", height=140)
     st.selectbox("Model", B.MODELS, key="model")

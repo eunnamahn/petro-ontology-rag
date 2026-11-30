@@ -271,8 +271,15 @@ tried with a scripted model only. A third view lists the equations and variables
 the ontology.
 
 The tests drive the screen without a browser (Streamlit's AppTest), and none of them can reach a
-paid API. The screen has been started on Linux and on one Windows machine. It is not deployed
-anywhere and nobody outside the project has used it.
+paid API. The screen has been started on Linux and on one Windows machine, and nobody outside the
+project has used it.
+
+The screen is prepared for Streamlit Community Cloud: entry point `src/petropi/demo/app.py`, no
+secrets. That service installs `src/petropi/demo/requirements.txt` (pinned versions, without the
+agent packages) and runs the file from a checkout, so on a public copy the model view stays off
+and nothing can call a paid API. CI runs the screen from that file alone, with the package not
+installed, on Python 3.11, 3.12 and 3.13 (`scripts/check_hosted_demo.py`). It has not been
+deployed yet.
 
 ## Modules
 

@@ -88,10 +88,12 @@ def english_names() -> dict[str, str]:
 
 
 def load_env(path: Path | None = None) -> None:
-    """Read KEY=value lines of a .env file into the environment without overriding what is set."""
+    """Read KEY=value lines of a .env file into the environment without overriding what is set.
+
+    The file is read as UTF-8 with or without a byte-order mark, which some Windows editors write."""
     env = path or Path.cwd() / ".env"
     if env.exists():
-        for line in env.read_text(encoding="utf-8").splitlines():
+        for line in env.read_text(encoding="utf-8-sig").splitlines():
             if "=" in line and not line.lstrip().startswith("#"):
                 key, value = line.split("=", 1)
                 os.environ.setdefault(key.strip(), value.strip().strip('"'))
