@@ -1,6 +1,7 @@
 name: baselines
-# Manually triggered: runs the comparison arms (B0-B3) on the development set and commits the
-# records + summary to the `baseline-results` branch. Needs the repository secret ANTHROPIC_API_KEY.
+# Manually triggered: runs the comparison arms (B0-B3) and the proposed system (P, P-declare) on the
+# development set and commits the records + summary to the `baseline-results` branch. Needs the
+# repository secret ANTHROPIC_API_KEY.
 on:
   workflow_dispatch:
     inputs:
@@ -8,8 +9,11 @@ on:
         description: "Model id"
         default: "claude-sonnet-5-5"
       arms:
-        description: "Arms, space separated"
-        default: "B0 B1 B2 B3"
+        description: "Arms, space separated (B0 B1 B2 B3 P P-declare)"
+        default: "B0 B1 B2 B3 P"
+      lang:
+        description: "Language of the questions (en or ko)"
+        default: "en"
       repeats:
         description: "Runs per item"
         default: "3"
@@ -40,7 +44,7 @@ jobs:
           test -n "$ANTHROPIC_API_KEY" || { echo "::error::Add the ANTHROPIC_API_KEY repository secret"; exit 1; }
           python scripts/run_baselines.py --set pilot_v0 --arms ${{ inputs.arms }} \
             --model "${{ inputs.model }}" --repeats ${{ inputs.repeats }} --limit ${{ inputs.limit }} \
-            --max-tokens ${{ inputs.max_tokens }}
+            --max-tokens ${{ inputs.max_tokens }} --lang "${{ inputs.lang }}"
       # The two steps below also run when the step above marks the run unusable (too many failed or
       # unreadable answers): the records are what shows why. summary_*.json then has "usable": false.
       - uses: actions/upload-artifact@v4
@@ -59,5 +63,5 @@ jobs:
           else git checkout --orphan baseline-results && git rm -rqf .; fi
           mkdir -p results && cp -r /tmp/new-results/. results/
           git add -f results/
-          git commit -m "비교군 실행 결과: ${{ inputs.model }}, ${{ inputs.arms }}, 반복 ${{ inputs.repeats }}회" || exit 0
+          git commit -m "비교군 실행 결과: ${{ inputs.model }}, ${{ inputs.arms }}, ${{ inputs.lang }}, 반복 ${{ inputs.repeats }}회" || exit 0
           git push origin baseline-results

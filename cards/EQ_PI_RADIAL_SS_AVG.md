@@ -12,7 +12,7 @@ J = q / (p̄ - pwf) = k h / (141.2 B μ [ln(re/rw) - 1/2 + s])
 | Applicability | steady state, single-phase oil, radial flow, drawdown referenced to average pressure |
 | Implementation | `pi_radial_ss_avg` |
 
-**Status.** Verified against the cited pages. The source places the average pressure at about
+**Status.** Page read (see `cards/README.md`). The source places the average pressure at about
 0.61 re in steady state, so ln(0.61 re/rw) = ln(re/rw) - 0.5. The source form has no skin term and
 uses 0.00708 (= 1/141.2); skin is added as in the other radial forms.
 

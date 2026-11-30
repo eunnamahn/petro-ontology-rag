@@ -11,7 +11,7 @@ _SRC = "TODO: formula card (textbook, edition, eq. no., page)"
 
 def _v(symbol: str, name: str, unit: str, lo: float, hi: float) -> VariableSpec:
     return VariableSpec(symbol=symbol, name=name, iri=f"petro:{symbol}", canonical_unit=unit,
-                        valid_range=(lo, hi))
+                        screening_range=(lo, hi))
 
 
 K = _v("k", "permeability", "millidarcy", 0.01, 1e5)

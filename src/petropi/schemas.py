@@ -11,7 +11,9 @@ from pydantic import BaseModel, Field
 class FailureCode(StrEnum):
     MISSING_VAR = "MISSING_VAR"
     UNIT_MISMATCH = "UNIT_MISMATCH"  # wrong dimension, unparseable unit, mixed pressure references
-    OUT_OF_RANGE = "OUT_OF_RANGE"  # outside the equation's declared validity range
+    # Outside a hard limit that a source states. The productivity-index family has none: its numeric
+    # bounds are screening bounds without a source, and a value outside them is flagged, not refused.
+    OUT_OF_RANGE = "OUT_OF_RANGE"
     NONPHYSICAL = "NONPHYSICAL"  # e.g. re <= rw, pwf >= pe, non-positive viscosity
     ASSUMPTION_VIOLATED = "ASSUMPTION_VIOLATED"  # question context contradicts equation assumptions
     UNKNOWN_EQUATION = "UNKNOWN_EQUATION"
@@ -23,7 +25,9 @@ class VariableSpec(BaseModel):
     name: str  # "permeability"
     iri: str  # "petro:k"
     canonical_unit: str  # Pint unit name used by the equation, e.g. "millidarcy"
-    valid_range: tuple[float, float] | None = None  # in canonical_unit
+    # Typical-value bounds in canonical_unit. They have no published source, so a value outside them
+    # yields a caution and never a refusal (benchmark/label_rules.md, section 5).
+    screening_range: tuple[float, float] | None = None
     required: bool = True
 
 
@@ -51,6 +55,19 @@ class EquationSpec(BaseModel):
     implemented_by: str  # key in physics.equations.REGISTRY
 
 
+class DefaultAssumption(BaseModel):
+    """An assumption declared in the ontology with a source. Only the P-declare policy applies it,
+    and the answer states it. It fills either a variable (symbol, value) or a situation axis."""
+
+    iri: str
+    label: str
+    source: str
+    symbol: str | None = None
+    value: float | None = None  # in the variable's canonical unit
+    axis: str | None = None
+    axis_value: str | None = None
+
+
 class ExtractedInput(BaseModel):
     symbol: str
     value: float
@@ -68,10 +85,19 @@ class Failure(BaseModel):
     message: str
 
 
+class Caution(BaseModel):
+    """A soft limit was exceeded: the calculation runs, and the reader is told."""
+
+    symbol: str | None = None
+    message: str
+    source: str | None = None  # None: the author's screening bound, no published source
+
+
 class ValidationResult(BaseModel):
     eq_id: str
     passed: bool
     failures: list[Failure] = Field(default_factory=list)
+    cautions: list[Caution] = Field(default_factory=list)  # never make `passed` False
     converted: dict[str, float] = Field(default_factory=dict)  # canonical-unit magnitudes
     conversion_log: list[str] = Field(default_factory=list)
 

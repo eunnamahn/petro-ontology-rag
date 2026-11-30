@@ -16,7 +16,7 @@
 
 <https://eunnamahn.github.io/petro-ontology-rag/ontology> a owl:Ontology ;
     rdfs:label "Petro-Ontology-RAG core ontology"@en ;
-    dcterms:description "Equations, variables, units, validity ranges and applicability situations for petroleum engineering calculations."@en ;
+    dcterms:description "Equations, variables, units, screening ranges, applicability situations and declared default assumptions for petroleum engineering calculations."@en ;
     owl:versionInfo "0.1.0" .
 
 ### Classes ---------------------------------------------------------------
@@ -27,7 +27,7 @@ petro:Equation a owl:Class ;
 
 petro:Variable a owl:Class ;
     rdfs:label "Variable"@en, "변수"@ko ;
-    skos:definition "A physical quantity used by equations, with a canonical unit and a validity range."@en .
+    skos:definition "A physical quantity used by equations, with a canonical unit and a screening range of typical values."@en .
 
 petro:Source a owl:Class ;
     rdfs:label "Source"@en, "출처"@ko ;
@@ -36,6 +36,10 @@ petro:Source a owl:Class ;
 petro:Situation a owl:Class ;
     rdfs:label "Situation"@en, "적용 상황"@ko ;
     skos:definition "A condition of the reservoir or well under which an equation may or may not be applied."@en .
+
+petro:DefaultAssumption a owl:Class ;
+    rdfs:label "Default assumption"@en, "기본 가정"@ko ;
+    skos:definition "An assumption the system may apply, and must then state, when a question leaves a value or a situation open. Each one cites the published form of the equation it corresponds to."@en .
 
 # Axis 1: flow regime
 petro:FlowRegime a owl:Class ; rdfs:subClassOf petro:Situation ; rdfs:label "Flow regime"@en, "유동 상태"@ko .
@@ -100,13 +104,25 @@ petro:symbol a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain petro:
 petro:canonicalUnitPint a owl:DatatypeProperty, owl:FunctionalProperty ;
     rdfs:domain petro:Variable ; rdfs:range xsd:string ;
     rdfs:comment "Pint unit expression the executor computes in."@en .
-petro:minValue a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain petro:Variable ; rdfs:range xsd:decimal .
-petro:maxValue a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain petro:Variable ; rdfs:range xsd:decimal .
+petro:minValue a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain petro:Variable ; rdfs:range xsd:decimal ;
+    rdfs:comment "Lower screening bound for typical values, in the canonical unit. It has no published source: a value below it is flagged, not refused."@en .
+petro:maxValue a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:domain petro:Variable ; rdfs:range xsd:decimal ;
+    rdfs:comment "Upper screening bound for typical values, in the canonical unit. It has no published source: a value above it is flagged, not refused."@en .
+
+petro:defaultForVariable a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:domain petro:DefaultAssumption ; rdfs:range petro:Variable ; rdfs:label "default for variable"@en .
+petro:defaultValue a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain petro:DefaultAssumption ; rdfs:range xsd:decimal ;
+    rdfs:comment "Value assumed for the variable, in its canonical unit."@en .
+# Value is a Situation CLASS, as for requiresSituation.
+petro:defaultSituation a owl:AnnotationProperty ;
+    rdfs:label "default situation"@en ;
+    skos:definition "A Situation class assumed when the question does not state that axis."@en .
 
 petro:equationNumber a owl:DatatypeProperty ; rdfs:domain petro:Source ; rdfs:range xsd:string .
 petro:page a owl:DatatypeProperty ; rdfs:domain petro:Source ; rdfs:range xsd:integer .
 petro:verificationStatus a owl:DatatypeProperty ; rdfs:domain petro:Source ; rdfs:range xsd:string ;
-    rdfs:comment "verified = checked against the cited page; unverified = awaiting a source check."@en .
+    rdfs:comment "verified = a person has checked the cited page; tool_read = an AI tool read the cited page and a person has not confirmed it yet; unverified = awaiting a source check."@en .
 dcterms:isPartOf a owl:AnnotationProperty .
 
 qudt:hasQuantityKind a owl:AnnotationProperty .

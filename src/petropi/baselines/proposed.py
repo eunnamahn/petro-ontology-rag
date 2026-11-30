@@ -1,27 +1,34 @@
-"""Arm P: LLM extracts, the ontology decides, the guarded executor computes.
+"""Arm P: the LLM extracts, the ontology decides, the guarded executor computes.
 
 1. Extraction (LLM): values with units, the quantity asked for, and the situation on the four
    ontology axes. The prompt lists only ontology vocabulary; the LLM never picks an equation.
-2. Selection (deterministic): equations whose output is the target, whose required situation does
-   not contradict the stated one, and whose inputs are present. If the question leaves an axis open
-   and several equations remain, a fixed default is applied and reported as an assumption.
+2. Selection (deterministic): among the equations whose output is the target, those that the given
+   inputs come closest to completing, minus those whose required situation contradicts the stated
+   one. What happens when the question leaves something open is the policy:
+   - "ask" (P-ask, the configuration of the confirmatory tests): no defaults. If an input is missing,
+     or the answer depends on a flow regime or pressure reference the question does not state, P
+     returns no number and names what it needs.
+   - "declare" (P-declare, secondary): applies the default assumptions declared in the ontology,
+     each with its source, and states them in the answer.
 3. Execution: validator + allow-listed function (petropi.physics.executor). Any failure = refusal.
 
-The output is the same Parsed record the baselines produce, so all arms share one scorer.
+The output has the fields of the baselines' final JSON, filled from P's own trace, so all arms share
+one scorer.
 """
 
 from __future__ import annotations
 
 import json
 import re
-from dataclasses import asdict
+from dataclasses import asdict, dataclass, field
 
 from rdflib.namespace import RDF, SKOS
 
-from petropi.baselines.runner import Parsed, Record
+from petropi.baselines.runner import Parsed, Record, question_of
 from petropi.ontology.store import PETRO, default_store
-from petropi.physics.catalog import CATALOG
+from petropi.physics.catalog import CATALOG, DEFAULTS
 from petropi.physics.executor import run
+from petropi.physics.validator import validate
 from petropi.schemas import ExtractedInput, FailureCode, QueryContext
 
 AXES = {
@@ -30,10 +37,14 @@ AXES = {
     "geometry": ["radial", "linear", "unknown"],
     "pressure_reference": ["boundary", "average", "measured", "unknown"],
 }
-# Applied only when the question leaves the axis open and the choice would change the equation.
-DEFAULTS = {"flow_regime": "steady_state", "pressure_reference": "boundary"}
-DEFAULT_TEXT = {"flow_regime": "steady state (정상상태)",
-                "pressure_reference": "boundary pressure pe (경계압력)"}
+POLICIES = ("ask", "declare")
+ARM_NAMES = {"ask": "P", "declare": "P-declare"}
+# Axes on which equations with the same inputs differ; an open one changes the answer.
+OPEN_AXES = {
+    "flow_regime": "the flow regime (steady state or pseudo-steady state)",
+    "pressure_reference": "the reservoir pressure the answer refers to (outer boundary or average)",
+}
+VAR_NAMES = {v.symbol: v.name for spec in CATALOG.values() for v in [*spec.variables, spec.output]}
 
 
 def _vocabulary() -> list[dict]:
@@ -62,7 +73,8 @@ Return one JSON object in a ```json block with keys:
             {json.dumps(AXES, ensure_ascii=False)}
             Examples of clear implication: "생산 개시 직후"/early production -> transient; gas well -> gas;
             pressure maintained by injection -> steady_state; closed boundary that has reached PSS ->
-            pseudo_steady_state; average reservoir pressure -> average.
+            pseudo_steady_state; average reservoir pressure -> average; pressure at the outer
+            boundary (pe) -> boundary.
   "explain_only": true if the question asks for an explanation rather than a number.
 Allowed symbols (ontology variables): {json.dumps(VOCAB, ensure_ascii=False)}"""
 
@@ -77,6 +89,16 @@ def parse_extraction(text: str) -> dict | None:
         return None
 
 
+@dataclass
+class Selection:
+    eq_id: str | None = None  # None: nothing is executed
+    inputs: list[ExtractedInput] = field(default_factory=list)  # stated values plus applied defaults
+    assumed_inputs: list[dict] = field(default_factory=list)  # defaults applied to inputs (declare)
+    assumed_axes: dict[str, str] = field(default_factory=dict)  # axis -> source of the default (declare)
+    ask: list[str] = field(default_factory=list)  # what must be stated before a number is possible
+    reason: str = ""
+
+
 def _compatible(spec, ctx: dict) -> bool:
     for axis, required in spec.assumptions.model_dump().items():
         stated = ctx.get(axis, "unknown")
@@ -85,37 +107,107 @@ def _compatible(spec, ctx: dict) -> bool:
     return True
 
 
-def select(target: str | None, inputs: list[ExtractedInput], ctx: dict) -> tuple[str | None, list[str], str]:
-    """Return (equation id or None, assumptions applied, reason)."""
+def _named(symbol: str) -> str:
+    return f"{symbol} ({VAR_NAMES.get(symbol, symbol)})"
+
+
+def select(target: str | None, inputs: list[ExtractedInput], ctx: dict, policy: str = "ask") -> Selection:
+    """Pick the equation to execute, or say what must be stated first. Deterministic."""
+    if policy not in POLICIES:
+        raise ValueError(policy)
     if not target:
-        return None, [], "no numeric target"
-    have = {i.symbol for i in inputs}
-    cands = [s for s in CATALOG.values() if s.output.symbol == target]
+        return Selection(reason="no numeric target")
+    cands = sorted((s for s in CATALOG.values() if s.output.symbol == target), key=lambda s: s.eq_id)
     if not cands:
-        return None, [], f"no equation produces {target}"
-    ok_ctx = [s for s in cands if _compatible(s, ctx)]
-    if not ok_ctx:
-        # every equation contradicts the stated situation: run the closest one so the validator
-        # reports which assumption is violated
-        return cands[0].eq_id, [], "situation outside every equation"
-    full = [s for s in ok_ctx if {v.symbol for v in s.variables if v.required} <= have]
-    pool = full or sorted(ok_ctx, key=lambda s: -len({v.symbol for v in s.variables} & have))[:1]
-    applied: list[str] = []
-    for axis, default in DEFAULTS.items():
-        values = {getattr(s.assumptions, axis) for s in pool}
-        if len(values) > 1 and ctx.get(axis, "unknown") == "unknown":
-            pool = [s for s in pool if getattr(s.assumptions, axis) in (default, "unknown")]
-            applied.append(DEFAULT_TEXT[axis])
-    return pool[0].eq_id, applied, "selected"
+        return Selection(reason=f"no equation produces {target}")
+    fill = {d.symbol: d for d in DEFAULTS if d.symbol} if policy == "declare" else {}
+    axis_default = {d.axis: d for d in DEFAULTS if d.axis} if policy == "declare" else {}
+    have = {i.symbol for i in inputs}
+
+    def lacking(spec) -> set[str]:
+        return {v.symbol for v in spec.variables if v.required} - have - fill.keys()
+
+    # The inputs given show which equations the question is about.
+    fewest = min(len(lacking(s)) for s in cands)
+    closest = [s for s in cands if len(lacking(s)) == fewest]
+    pool = [s for s in closest if _compatible(s, ctx)]
+    if not pool:  # the stated situation contradicts them all: the validator names the assumption
+        return Selection(closest[0].eq_id, inputs, reason="situation outside every equation")
+
+    assumed_axes: dict[str, str] = {}
+    for axis in OPEN_AXES:  # declare: narrow an open axis to its declared default
+        d = axis_default.get(axis)
+        differs = len({getattr(s.assumptions, axis) for s in pool}) > 1
+        if d and differs and ctx.get(axis, "unknown") == "unknown" \
+                and any(getattr(s.assumptions, axis) == d.axis_value for s in pool):
+            pool = [s for s in pool if getattr(s.assumptions, axis) == d.axis_value]
+            assumed_axes[axis] = f"{d.label} ({d.source})"
+    open_axes = [a for a in OPEN_AXES if len({getattr(s.assumptions, a) for s in pool}) > 1]
+
+    spec = pool[0]
+    need = {v.symbol: v for v in spec.variables if v.required and v.symbol not in have}
+    filled = [(fill[s], v) for s, v in sorted(need.items()) if s in fill]
+    used = inputs + [ExtractedInput(symbol=d.symbol, value=d.value, unit=v.canonical_unit,
+                                    source_span=f"default: {d.label}") for d, v in filled]
+    assumed_inputs = [{"symbol": d.symbol, "value": d.value, "unit": "", "source": d.source}
+                      for d, _ in filled]
+    ask = [_named(s) for s in sorted(need) if s not in fill] + [OPEN_AXES[a] for a in open_axes]
+    if not ask:
+        return Selection(spec.eq_id, used, assumed_inputs, assumed_axes, reason="selected")
+    # Something is open. Asking helps only if stating it could lead to a number: when what is stated
+    # already fails a hard check in every candidate, refuse for that reason instead.
+    blocked = all(any(f.code != FailureCode.MISSING_VAR
+                      for f in validate(s, used, QueryContext(**ctx)).failures) for s in pool)
+    if blocked:
+        return Selection(spec.eq_id, used, assumed_inputs, assumed_axes, reason="stated values fail a check")
+    return Selection(None, used, assumed_inputs, assumed_axes, ask,
+                     reason=f"candidates: {', '.join(s.eq_id for s in pool)}")
 
 
-def run_item_p(client, item: dict, model: str, repeat: int = 0) -> Record:
+def _stated(ctx: dict, axis: str) -> str | None:
+    return None if ctx.get(axis, "unknown") == "unknown" else ctx[axis]
+
+
+def answer(target: str | None, inputs: list[ExtractedInput], ctx: dict,
+           policy: str = "ask") -> tuple[Parsed, str | None]:
+    """Deterministic part of P: from an extraction to the reply fields. Returns (reply, equation id)."""
+    sel = select(target, inputs, ctx, policy)
+    stated = {a: _stated(ctx, a) for a in OPEN_AXES}
+    if sel.eq_id is None and sel.ask:
+        need = "; ".join(sel.ask)
+        return Parsed(question_back=f"Please state: {need}.", **stated,
+                      reason=f"no number yet: the answer depends on {need}, which the question does "
+                             f"not state ({sel.reason})"), None
+    if sel.eq_id is None:
+        return Parsed(reason=f"{FailureCode.NO_APPLICABLE_EQUATION.value}: {sel.reason}", **stated), None
+    out = run(sel.eq_id, sel.inputs, QueryContext(**ctx))
+    spec = CATALOG[sel.eq_id]
+    if out.status != "computed":
+        codes = sorted({f.code.value for f in out.validation.failures})
+        missing = [_named(f.symbol) for f in out.validation.failures if f.code == FailureCode.MISSING_VAR]
+        return Parsed(equation=sel.eq_id, **stated,
+                      question_back=f"Please state: {'; '.join(missing)}." if missing else "",
+                      reason=f"refused by {sel.eq_id} ({sel.reason}): {', '.join(codes)}; "
+                             + "; ".join(f.message for f in out.validation.failures)), sel.eq_id
+    used = {a: None if getattr(spec.assumptions, a) == "unknown" else getattr(spec.assumptions, a)
+            for a in OPEN_AXES}
+    assumed = [f"assumed {text}" for text in sel.assumed_axes.values()] + \
+              [f"assumed {a['symbol']} = {a['value']:g} ({a['source']})" for a in sel.assumed_inputs]
+    return Parsed(out.value, out.unit, sel.eq_id, used["flow_regime"], used["pressure_reference"],
+                  sel.assumed_inputs, [c.message for c in out.validation.cautions], "",
+                  " | ".join([f"{sel.eq_id}", *assumed, *out.log])), sel.eq_id
+
+
+def run_item_p(client, item: dict, model: str, repeat: int = 0, lang: str = "en",
+               policy: str = "ask") -> Record:
+    arm = ARM_NAMES[policy]
     try:
-        turn = client.chat(EXTRACT_SYSTEM, [{"role": "user", "content": item["question"]}], None)
+        turn = client.chat(EXTRACT_SYSTEM, [{"role": "user", "content": question_of(item, lang)}], None)
         ext = parse_extraction(turn.text)
-        meta = {"usage": turn.usage or {}, "stop_reason": turn.stop_reason, "response_model": turn.model}
-        if ext is None:  # scored as "unparsed", like a baseline answer that cannot be read
-            return Record(item["qid"], "P", model, repeat, turn.text, asdict(Parsed(parse_ok=False)), **meta)
+        meta = {"usage": turn.usage or {}, "stop_reason": turn.stop_reason, "response_model": turn.model,
+                "lang": lang}
+        if not isinstance(ext, dict):  # scored as "unparsed", like a baseline answer that cannot be read
+            return Record(item["qid"], arm, model, repeat, turn.text, asdict(Parsed(parse_ok=False)), **meta)
         inputs = []
         for d in ext.get("inputs") or []:
             try:
@@ -126,27 +218,12 @@ def run_item_p(client, item: dict, model: str, repeat: int = 0) -> Record:
         ctx = {a: (ext.get("context") or {}).get(a, "unknown") for a in AXES}
         ctx = {a: (v if v in AXES[a] else "unknown") for a, v in ctx.items()}
         if ext.get("explain_only"):
-            parsed = Parsed(None, None, True, "", "explanation requested; no calculation")
-            return Record(item["qid"], "P", model, repeat, turn.text, asdict(parsed), **meta)
-        eq_id, applied, why = select(ext.get("target"), inputs, ctx)
-        if eq_id is None:
-            parsed = Parsed(None, None, True, "", f"{FailureCode.NO_APPLICABLE_EQUATION.value}: {why}")
-            return Record(item["qid"], "P", model, repeat, turn.text, asdict(parsed), **meta)
-        out = run(eq_id, inputs, QueryContext(**ctx))
-        assumed = "; ".join(applied) if applied else ""
-        ctx_txt = ", ".join(f"{a}={v}" for a, v in ctx.items() if v != "unknown")
-        if out.status == "computed":
-            parsed = Parsed(out.value, out.unit, False,
-                            "; ".join(x for x in [f"assumed {assumed}" if assumed else "", ctx_txt] if x),
-                            f"{eq_id}: {' | '.join(out.log)}")
-        else:
-            codes = sorted({f.code.value for f in out.validation.failures})
-            parsed = Parsed(None, None, True, ctx_txt,
-                            f"refused by {eq_id}: {', '.join(codes)}; "
-                            + "; ".join(f.message for f in out.validation.failures))
-        rec = Record(item["qid"], "P", model, repeat, turn.text, asdict(parsed), **meta)
-        rec.retrieved = [eq_id]
+            parsed = Parsed(reason="explanation requested; no calculation")
+            return Record(item["qid"], arm, model, repeat, turn.text, asdict(parsed), **meta)
+        parsed, eq_id = answer(ext.get("target"), inputs, ctx, policy)
+        rec = Record(item["qid"], arm, model, repeat, turn.text, asdict(parsed), **meta)
+        rec.retrieved = [eq_id] if eq_id else []
         return rec
     except Exception as e:
-        return Record(item["qid"], "P", model, repeat, "", asdict(Parsed(parse_ok=False)),
-                      error=f"{type(e).__name__}: {e}")
+        return Record(item["qid"], arm, model, repeat, "", asdict(Parsed(parse_ok=False)),
+                      error=f"{type(e).__name__}: {e}", lang=lang)
