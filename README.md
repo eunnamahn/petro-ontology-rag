@@ -14,10 +14,10 @@ the system returns no number and says what is wrong or what it needs to be told.
 > Neo4j view, a development benchmark, four comparison arms plus the proposed system, and an
 > evaluation harness that runs on GitHub Actions, with four-class labels that follow a cited rule
 > table and questions in English and Korean, an MCP server that exposes the guarded tools, a
-> LangGraph agent over them (tested with a scripted model; not yet run with a real one), a
-> read-only SPARQL endpoint that CI checks against the in-process store, and a demo screen over
-> the same checked path. In progress: a second equation family (PVT correlations). **No result is
-> claimed yet.**
+> LangGraph agent over them (tested with a scripted model, and run once with two real models on
+> the development set), a read-only SPARQL endpoint that CI checks against the in-process store,
+> and a demo screen over the same checked path. In progress: a second equation family (PVT
+> correlations). **No result is claimed yet.**
 > Development-set runs exist and have so far been used to debug the benchmark and the scorer (see
 > "Honest limits").
 
@@ -223,12 +223,20 @@ python -m petropi.agent.ask          # a conversation: later messages add stated
 
 Both commands call a paid API and read the key from `ANTHROPIC_API_KEY`.
 
-The agent is not one of the evaluation arms. It has been tested with a scripted model only
-(`tests/test_agent_graph.py`): the tests show what the rules guarantee, not how often a real model
-needs them. A real-model run on the development set is prepared (`scripts/run_agent_demo.py`,
-workflow `agent-demo`) and has not been run. The rules compare numbers written with digits. Rule A
-does not check that a stated number is passed for the right quantity or with the unit the user
-wrote, and a value written in words ("no skin") is not recognised, so the agent asks for it.
+The agent is not one of the evaluation arms. Its tests use a scripted model
+(`tests/test_agent_graph.py`) and show what the rules guarantee whatever a model writes. It has
+also been run once with real models: on 1 December 2026 the workflow `agent-demo`
+(`scripts/run_agent_demo.py`) put the 53 development questions, in English, under the `ask`
+policy and one run each, to claude-haiku-5-5 and to claude-sonnet-5-5. Every item finished without
+an error. Rule A rejected no call. Rule B withheld the model's prose in six answers of the first
+model and five of the second, because the prose contained a number that was neither in the
+question nor in a tool result; the result line written by code was still shown. That is one
+exploratory run on a development set with provisional labels. It shows that the path works with
+real models, not how well, and it is not a result of the study.
+
+The rules compare numbers written with digits. Rule A does not check that a stated number is
+passed for the right quantity or with the unit the user wrote, and a value written in words
+("no skin") is not recognised, so the agent asks for it.
 
 ## Demo screen
 
@@ -257,11 +265,13 @@ below the bubble point and a flow regime outside the catalog. `?example=5&policy
 address opens a given case.
 
 A second view puts the LangGraph agent in front of the same tools. It is offered only when
-`ANTHROPIC_API_KEY` is set, and like the agent it has been tried with a scripted model only. A
-third view lists the equations and variables as read from the ontology.
+`ANTHROPIC_API_KEY` is set, and each question asked there calls a paid API. This view has been
+tried with a scripted model only. A third view lists the equations and variables as read from
+the ontology.
 
 The tests drive the screen without a browser (Streamlit's AppTest), and none of them can reach a
-paid API. The screen is not deployed anywhere and nobody outside the project has used it.
+paid API. The screen has been started on Linux and on one Windows machine. It is not deployed
+anywhere and nobody outside the project has used it.
 
 ## Modules
 
