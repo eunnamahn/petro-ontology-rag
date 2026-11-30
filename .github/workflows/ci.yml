@@ -55,5 +55,13 @@ jobs:
       - run: docker compose up -d --build --wait fuseki  # builds docker/fuseki, waits for its health check
       - run: python -m pytest -q -m fuseki
       - run: python -m petropi.ontology.endpoint  # the same comparison, printed in the log
-      - if: always()
-        run: docker compose logs --no-color --tail 80 fuseki
+      - name: The curl example in the README
+        run: |
+          curl -sf http://localhost:3030/petro/sparql -H 'Accept: application/sparql-results+json' \
+            --data-urlencode 'query=SELECT ?s ?p ?o WHERE { ?s ?p ?o } LIMIT 5' \
+            | python -c "import json, sys; print(len(json.load(sys.stdin)['results']['bindings']), 'rows')"
+      - name: Server log (start and end)
+        if: always()
+        run: |
+          docker compose logs --no-color fuseki | head -n 30
+          docker compose logs --no-color --tail 8 fuseki
