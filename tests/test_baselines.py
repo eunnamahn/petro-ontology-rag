@@ -9,7 +9,7 @@ import pytest
 from petropi.baselines.calculator import evaluate
 from petropi.baselines.llm import ScriptedClient, ToolCall, Turn
 from petropi.baselines.retrieval import load_corpus
-from petropi.baselines.runner import SYSTEM, parse_final, question_of, run_item
+from petropi.baselines.runner import SYSTEM, parse_final, question_of, run_item, select_items
 
 ROOT = Path(__file__).resolve().parents[1]
 PILOT = {json.loads(x)["qid"]: json.loads(x)
@@ -50,6 +50,13 @@ def test_formula_view_drops_applicability_text():
     assert len(formulas) == len(cards) == 6
     assert all("Applicability" not in t for t in formulas.values())
     assert all("Applicability" in t for t in cards.values())
+
+
+def test_smoke_selection_takes_the_first_items_of_every_category():
+    items = [{"qid": f"{c}{i}", "category": c} for c in "abc" for i in range(3)]
+    assert [it["qid"] for it in select_items(items, per_category=1)] == ["a0", "b0", "c0"]
+    assert [it["qid"] for it in select_items(items, limit=2, per_category=2)] == ["a0", "a1"]
+    assert select_items(items) == items
 
 
 # --- reply format and parsing --------------------------------------------------------------------
