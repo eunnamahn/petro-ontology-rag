@@ -15,7 +15,8 @@ ontology = ["pyshacl>=0.26", "owlready2>=0.46", "neo4j>=5.20"]
 # MCP server (mcp, tested with 1.30 and 2.3) and LangGraph agent over the guarded tools
 agent = ["mcp>=1.30", "langgraph>=1.2", "langchain-core>=1.8", "langchain-anthropic>=1.7"]
 rag = ["sentence-transformers>=3", "qdrant-client>=1.9"]
-demo = ["streamlit>=1.35"]
+# Demo screen. Its tests pass with Streamlit 1.40 and 1.67.
+demo = ["streamlit>=1.40"]
 
 [build-system]
 requires = ["setuptools>=68"]

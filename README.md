@@ -14,9 +14,10 @@ the system returns no number and says what is wrong or what it needs to be told.
 > Neo4j view, a development benchmark, four comparison arms plus the proposed system, and an
 > evaluation harness that runs on GitHub Actions, with four-class labels that follow a cited rule
 > table and questions in English and Korean, an MCP server that exposes the guarded tools, a
-> LangGraph agent over them (tested with a scripted model; not yet run with a real one), and a
-> read-only SPARQL endpoint that CI checks against the in-process store. In progress: a second
-> equation family (PVT correlations). **No result is claimed yet.**
+> LangGraph agent over them (tested with a scripted model; not yet run with a real one), a
+> read-only SPARQL endpoint that CI checks against the in-process store, and a demo screen over
+> the same checked path. In progress: a second equation family (PVT correlations). **No result is
+> claimed yet.**
 > Development-set runs exist and have so far been used to debug the benchmark and the scorer (see
 > "Honest limits").
 
@@ -229,6 +230,39 @@ workflow `agent-demo`) and has not been run. The rules compare numbers written w
 does not check that a stated number is passed for the right quantity or with the unit the user
 wrote, and a value written in words ("no skin") is not recognised, so the agent asks for it.
 
+## Demo screen
+
+```bash
+pip install -e ".[demo]"                 # add ",agent" for the model view
+streamlit run src/petropi/demo/app.py    # or: make demo
+```
+
+![A value computed with a declared assumption](docs/img/demo_declared_assumption.png)
+
+*The skin factor is not stated. Under "declare" the declared default is used and named with its
+source. Under "ask" the screen asks for it and shows no number.*
+
+![A question outside every equation](docs/img/demo_refusal.png)
+
+*Transient flow is outside every equation in the catalog. No number is shown, and each equation is
+listed with what rules it out.*
+
+The screen is a thin layer over `solve`, the function the MCP server exposes, and computes nothing
+itself. Typed lines (`k = 50 md`) are read and handed to the checked path, a line that cannot be
+read is reported instead of guessed, and the outcome is shown as returned, with the call and the
+raw result available as JSON. Ten examples cover a computed value, a unit conversion, a missing
+value (asked for, or filled with a declared default that is named), a value outside the usual
+range (computed with a caution), and refusals for a wrong unit, an impossible geometry, a pressure
+below the bubble point and a flow regime outside the catalog. `?example=5&policy=declare` in the
+address opens a given case.
+
+A second view puts the LangGraph agent in front of the same tools. It is offered only when
+`ANTHROPIC_API_KEY` is set, and like the agent it has been tried with a scripted model only. A
+third view lists the equations and variables as read from the ontology.
+
+The tests drive the screen without a browser (Streamlit's AppTest), and none of them can reach a
+paid API. The screen is not deployed anywhere and nobody outside the project has used it.
+
 ## Modules
 
 | Module | Role |
@@ -245,16 +279,18 @@ wrote, and a value written in words ("no skin") is not recognised, so the agent 
 | `scripts/pi_label_rules.py`, `scripts/language_parity.py` | Labels and reference values from the rule table; check that the two language versions of a question carry the same numbers and units. Neither imports the package. |
 | `agent/tools.py`, `agent/mcp_server.py` | The guarded path as JSON-in, JSON-out tools, and the MCP server (stdio) that exposes them. |
 | `agent/graph.py`, `agent/provenance.py`, `agent/ask.py` | The LangGraph agent, the checks on where a number came from, and its command line. |
+| `demo/app.py`, `demo/backend.py` | The Streamlit screen over `solve`, and what it needs besides widgets: reading typed values, the examples, the optional agent. |
 | `cards/` | One formula card per equation, citing equation number and page only. |
 
 ## Run
 
 ```bash
-pip install -e ".[dev,ontology,agent]"
+pip install -e ".[dev,ontology,agent,demo]"
 make test          # OWL tests need Java 17; Neo4j tests need NEO4J_URI, Fuseki tests SPARQL_ENDPOINT_URL
 make lint
 make bench         # regenerate the development benchmark
 make endpoint      # start Fuseki (Docker) and compare it with the ontology files
+make demo          # the demo screen at http://localhost:8501
 ```
 
 ## Honest limits

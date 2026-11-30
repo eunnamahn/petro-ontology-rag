@@ -1,0 +1,6 @@
+# Settings for the demo screen (streamlit run src/petropi/demo/app.py).
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
