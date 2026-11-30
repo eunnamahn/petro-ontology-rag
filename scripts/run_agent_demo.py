@@ -49,9 +49,11 @@ def run_items(items: list[dict], model: Any, policy: str, lang: str, max_steps: 
 
 
 def report_lines(items: list[dict], records: list[dict]) -> list[str]:
-    """One line per item for the job log: label, status, verdict, tools called and the result line.
+    """One line per item for the job log: label, status, verdict, tools called and how the answer starts.
 
-    The result line is the first line of the checked answer, which code writes from the tool result.
+    For a computed value, a question back and a refusal, the first line of the answer is written by
+    code from the tool result. For an answer without a calculation it is the start of the model's
+    explanation (150 characters at most), or the note that the explanation was withheld.
     The artifact with the full records cannot be fetched from every environment; the log can."""
     labels = {it["qid"]: str(it.get("label", "")) for it in items}
     lines = []

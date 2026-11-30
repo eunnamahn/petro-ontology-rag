@@ -225,12 +225,13 @@ Both commands call a paid API and read the key from `ANTHROPIC_API_KEY`.
 
 The agent is not one of the evaluation arms. Its tests use a scripted model
 (`tests/test_agent_graph.py`) and show what the rules guarantee whatever a model writes. It has
-also been run once with real models: on 1 December 2026 the workflow `agent-demo`
+also been run once with real models: on 30 November 2026 (UTC) the workflow `agent-demo`
 (`scripts/run_agent_demo.py`) put the 53 development questions, in English, under the `ask`
 policy and one run each, to claude-haiku-5-5 and to claude-sonnet-5-5. Every item finished without
 an error. Rule A rejected no call. Rule B withheld the model's prose in six answers of the first
 model and five of the second, because the prose contained a number that was neither in the
-question nor in a tool result; the result line written by code was still shown. That is one
+question nor in a tool result. Those answers showed only what code writes: the result line, or,
+for two explanation questions put to the first model, a note that no answer is given. That is one
 exploratory run on a development set with provisional labels. It shows that the path works with
 real models, not how well, and it is not a result of the study.
 
