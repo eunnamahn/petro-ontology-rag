@@ -43,6 +43,10 @@ _ALIASES: dict[str, str] = {
     "D_day": "day",
     "psia": "psi",
     "psig": "psi",
+    "BOPD": "stock_tank_barrel/day",
+    "bopd": "stock_tank_barrel/day",
+    "BPD": "oil_barrel/day",
+    "bpd": "oil_barrel/day",
     "m3": "meter**3",
     "m³": "meter**3",
     "ft3": "foot**3",
@@ -62,13 +66,33 @@ def pressure_reference(unit: str) -> PressureRef:
     return "unspecified"
 
 
+_COMPOUND = ("mPa·s", "Pa·s")  # written with a dot, and aliased as one token
+
+
 def normalize_unit(unit: str) -> str:
-    """Map an oilfield unit string to an unambiguous Pint expression."""
+    """Map an oilfield unit string to an unambiguous Pint expression.
+
+    Oilfield notation that Pint would misread is rewritten first: "D" after a slash is a day
+    ("STB/D"), not a darcy; and a hyphen or a dot joins units, on the side of the slash where it
+    stands ("md-ft/cp" is md*ft/cp, "STB/day-psi" is STB/day/psi).
+    """
     s = unit.strip().replace("(abs)", "").replace("(gauge)", "").strip()
     if s in ("", "-", "dimensionless", "fraction"):
         return "dimensionless"
     if s.lower() in ("bara", "barg"):
         return "bar"
+    s = re.sub(r"/\s*D\b", "/day", s)
+    for i, compound in enumerate(_COMPOUND):  # keep "Pa·s" whole while the joins are rewritten
+        s = s.replace(compound, f"\x00{i}\x00")
+    head, slash, tail = s.partition("/")
+    head = re.sub(r"(?<=[A-Za-z0-9)\x00])[-·](?=[A-Za-z(\x00])", "*", head)
+    if "(" in tail:
+        tail = re.sub(r"(?<=[A-Za-z0-9)\x00])[-·](?=[A-Za-z(\x00])", "*", tail)
+    else:
+        tail = re.sub(r"(?<=[A-Za-z0-9\x00])[-·*](?=[A-Za-z\x00])", "/", tail)
+    s = head + slash + tail
+    for i, compound in enumerate(_COMPOUND):
+        s = s.replace(f"\x00{i}\x00", compound)
     # "STB/day/psi" etc.: replace only whole tokens so "psi" is not touched inside other names.
     return _TOKEN.sub(lambda m: _ALIASES.get(m.group(0), m.group(0)), s)
 
