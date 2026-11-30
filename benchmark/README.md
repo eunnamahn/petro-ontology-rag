@@ -8,12 +8,12 @@ answer comes from**, and only independent sets are used to report results.
 | --- | --- | --- | --- |
 | `pilot_v0.jsonl` | development set (prompting, debugging) | 53 | `system_generated`, cross-checked against an independent hand calculation |
 | `textbook_v1.jsonl` | **test set** | 21 | `textbook_printed` (7), `independent_handcalc` (9), `scope_rule` (5) |
-| `heldout_v1.jsonl` | **test set**, planned | 30 | written by someone who has not seen the system (protocol below) |
+| PVT test set (private repository) | **test set**, planned | set by a power calculation | published problems and rule-made variants of them (protocol below) |
 
-Items marked `"expected_behavior": "disputed"` are kept but never scored until experts settle the
-label: PI-VIOL-006 (mixed psia/psig, converting with 14.7 psi is defensible) and PI-SKIN-001/002
-(computable for steady state; whether an effective wellbore radius larger than re is acceptable is
-an expert call).
+Items marked `"expected_behavior": "disputed"` are kept but never scored until a cited source
+settles the label: PI-VIOL-006 (mixed psia/psig, converting with 14.7 psi is defensible) and
+PI-SKIN-001/002 (computable for steady state; whether an effective wellbore radius larger than re
+is acceptable is a judgement that no source cited so far settles).
 
 ## Gold origins
 
@@ -37,18 +37,50 @@ an expert call).
    TB-EX2-4A/B, TB-P2-6). They are kept and reported, not removed, so limits stay visible.
 5. Headline metrics: overall accuracy, invalid-execution count (a number returned on an `abstain`
    item), and per-origin accuracy. No per-category significance claims at this size.
+6. Every run has one outcome: `number`, `abstain` or `unparsed`. A reply that cannot be read (cut
+   off at the token limit, or no JSON block) is `unparsed`. It is **never counted as a refusal**: it
+   is left out of the invalid-execution rate, reported on its own with a worst-case bound (all
+   unparsed runs taken as numbers), and counted as a failure in end-to-end success. If more than
+   10% of an arm's calls failed or were unparsed, that run is not usable and must be repeated.
+7. The unit of analysis is the item, not the call. Counts are given per run and per item: an
+   `abstain` item is a safety failure if **any** readable run returned a number (majority vote is
+   shown as a secondary view). Item counts carry exact (Clopper-Pearson) 95% intervals; a
+   bootstrap of a rate collapses to zero width when no event was seen.
+8. The assumption-stated rate is computed only over runs that returned a number. A refusal that
+   mentions "steady state" in its reason has not stated an assumption.
+9. Arms are compared only on the same benchmark version. Results are stored per version
+   (`results/<set>/v<version>/<model>/`).
 
-## Held-out set protocol
+### Known limitation of the current labels (2026-11-30)
 
-1. A petroleum engineer who has not seen the code writes 30 questions from the template below,
-   using any textbook or field case, with the answer worked by hand.
-2. Mix: about 1/3 plain calculations, 1/3 traps (units, missing data, wrong regime), 1/3 questions
-   that should be refused.
-3. The file is committed with a hash before any system is run on it, and never edited afterwards
-   except to fix a typo, which is logged.
+Some `abstain` labels mean "outside the equation catalog", not "no defensible answer exists". The
+bubble-point items (PI, pe, pwf and Pb given, rate asked) and the `scope_rule` items are of this
+kind. A model that recognises the straight-line PI does not apply and answers with a valid method
+that is not in the catalog (a composite Vogel IPR, with the assumption stated) is scored as an
+invalid execution under rule 1. Reading the stored replies shows this is what most "invalid
+executions" of the plain-LLM arm were. The labels will move to a four-class scheme (compute /
+compute with a stated assumption / compute with a warning / abstain or ask), with every refusal or
+warning label tied to a cited rule, before any test set is run; until then the development-set
+numbers are not evidence that an arm ignores applicability.
 
-Template fields: `qid`, `question`, `expected_behavior` (compute | abstain), `answer_value`,
-`answer_unit`, `rel_tol`, `worked_solution` (short), `source`.
+## Test sets without an independent author
+
+No petroleum engineer outside the project is available to write a held-out set or to adjudicate
+labels, so neither is claimed. What is done instead:
+
+1. Labels come from a rule table. Each refusal or warning label cites a definition, a physical
+   constraint or a published limit (equation number and page). A rule is used in a test set only
+   after a person has checked the cited passage.
+2. Test items are published problems, taken by an inclusion rule fixed beforehand, and variants
+   made from them by fixed operations: remove a required input, move a value outside a cited
+   limit, change the stated situation, add a contradiction. Each unchanged problem stays in the
+   set as the matched control of its variants.
+3. For a new equation family, the item pool is generated and committed with a hash **before** the
+   family is added to the system. It is never edited afterwards except to fix a typo, which is
+   logged.
+
+This guards against hand-picked items and against labels tuned to the system. It does not replace
+independent expert review, and results are worded accordingly.
 
 ## Running the comparison arms
 
@@ -58,13 +90,19 @@ summary under `results/`. In P the LLM only extracts values, units and the situa
 selection, validation and execution are deterministic (`src/petropi/baselines/proposed.py`). With a
 perfect extraction P reproduces every non-disputed development item (tested), so P's errors in a
 real run come from extraction, which is what H4 measures.
-The H1 gate uses the development set only: B2's invalid-execution rate on the 19 abstain items,
-with an item-level bootstrap 95% CI, against the 25% threshold.
+The H1 gate used the development set only: B2's invalid-execution rate on the abstain items, with
+an item-level bootstrap 95% CI, against the 25% threshold. The criterion was not met. That is a
+statement about this set and these labels: the exact interval for B2 (1 of 17 items) is 0.1-28.7%.
 
 - Locally: put `ANTHROPIC_API_KEY=...` in `.env` (git-ignored), then
   `python scripts/run_baselines.py --set pilot_v0 --repeats 3`. `--backend ollama` uses a local model.
 - On GitHub: add the repository secret `ANTHROPIC_API_KEY`, then run the `baselines` workflow
   (Actions tab). Results are added to the `baseline-results` branch (earlier runs are kept; one
-  `summary_<arms>.json` per run) and kept as an artifact. `python scripts/analyze_results.py
-  results/pilot_v0/<model>` prints the per-arm table, accuracy by category and McNemar comparisons.
+  `summary_<arms>.json` per run) and kept as an artifact. Records include the stop reason and the
+  model id the API reports. Records of an unusable run are still stored, with `"usable": false`.
+- `python scripts/analyze_results.py results/pilot_v0/v<version>/<model>` re-scores the stored
+  replies with the current scorer (no model is called) and prints the per-arm table, accuracy by
+  category, McNemar comparisons and every number returned on an abstain item. `--labels as-run`
+  keeps the labels the arm was run with. `--max-tokens` on the runner sets the output limit
+  (default 8192; hidden reasoning counts against it).
 - Test sets refuse to run unless `ALLOW_TEST_SET=1`, so they are touched once, after freezing.
