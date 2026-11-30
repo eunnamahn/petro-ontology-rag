@@ -6,27 +6,28 @@ a machine-readable rule set decides whether an equation may be used, and allow-l
 An LLM asked to compute a productivity index will usually produce a number. The failure that
 matters is quiet: a thickness in metres used as feet, a pseudo-steady-state question answered with
 the steady-state formula, a skin factor that was never given. This project lets the LLM *interpret*
-and lets verified code *compute*. Every equation has a machine-readable "manual" (variables, units,
-validity ranges, required flow situation, source), and a calculation runs only after every check
-passes. Otherwise the system refuses and says why.
+and lets tested code *compute*. Every equation has a machine-readable "manual" (variables, units,
+required flow situation, source), and a calculation runs only after every check passes. Otherwise
+the system returns no number and says what is wrong or what it needs to be told.
 
 > **Status, 30 Nov 2026.** Working: the deterministic core, the ontology and its quality gates, a
 > Neo4j view, a development benchmark, four comparison arms plus the proposed system, and an
-> evaluation harness that runs on GitHub Actions. In progress: a second equation family (PVT
-> correlations), a revised scoring protocol whose labels follow cited sources, an MCP server and a
-> LangGraph agent over the same tools. **No result is claimed yet.** Development-set runs exist and
-> have so far been used to debug the benchmark and the scorer (see "Honest limits").
+> evaluation harness that runs on GitHub Actions, with four-class labels that follow a cited rule
+> table and questions in English and Korean. In progress: a second equation family (PVT
+> correlations), an MCP server and a LangGraph agent over the same tools. **No result is claimed
+> yet.** Development-set runs exist and have so far been used to debug the benchmark and the scorer
+> (see "Honest limits").
 
 ## How an answer is produced
 
 ```
 question ──> LLM extracts values, units, situation ──> rule-based equation selection
                                                              │
-                              validator: presence, units, ranges, physics, situation
+                                validator: presence, units, physics, situation
                                              │ pass                    │ fail
-                              allow-listed function            refusal + failure codes
-                                             │
-                        number + unit conversions + cited source
+                              allow-listed function            no number + failure codes,
+                                             │                 or a question back
+                number + unit conversions + cautions + cited source
 ```
 
 ```python
@@ -44,16 +45,18 @@ run("EQ_PI_RADIAL_SS", inputs,
 run("EQ_PI_RADIAL_SS", inputs[:-1]).status         # "abstained": MISSING_VAR (skin factor)
 ```
 
-Failure codes: `MISSING_VAR`, `UNIT_MISMATCH`, `OUT_OF_RANGE`, `NONPHYSICAL`,
-`ASSUMPTION_VIOLATED`, `UNKNOWN_EQUATION`, `NO_APPLICABLE_EQUATION`.
+Failure codes: `MISSING_VAR`, `UNIT_MISMATCH`, `NONPHYSICAL`, `ASSUMPTION_VIOLATED`,
+`UNKNOWN_EQUATION`, `NO_APPLICABLE_EQUATION`, and `OUT_OF_RANGE` for hard limits that a source
+states (this family has none). The numeric bounds of the variables are screening bounds without a
+published source: a value outside them is computed and flagged with a caution, not refused.
 
 ## Ontology
 
 | Piece | What it does |
 | --- | --- |
 | `ontology/petro_core.ttl` | Classes for Equation, Variable, Source and four axes of applicability: flow regime (steady state, pseudo-steady state, transient), phase (single-phase oil, two-phase, gas), geometry (radial, linear), pressure reference (boundary, average, measured). Classes on each axis are pairwise disjoint. Reuses QUDT quantity kinds, SKOS labels (Korean and English synonyms) and PROV-O provenance. |
-| `ontology/equations_pi.ttl` | 12 variables with canonical units and validity ranges; 6 equations with inputs, output, required situation, implementation key and source (equation number and page). |
-| `ontology/shapes.ttl` | SHACL gates run in CI: every equation is executable and cited, every variable has a unit, bilingual labels and min ≤ max. |
+| `ontology/equations_pi.ttl` | 12 variables with canonical units and screening ranges; 6 equations with inputs, output, required situation, implementation key and source (equation number and page); 3 default assumptions, each with the source of the published form it corresponds to. |
+| `ontology/shapes.ttl` | SHACL gates run in CI: every equation is executable and cited, every variable has a unit, bilingual labels and min ≤ max, every default assumption cites a source, every source says who checked its page. |
 | `ontology/cq/*.rq` | 10 competency questions in SPARQL, e.g. "which equations can be used under transient flow?", "which equations have all their inputs given q, pe, pwf?". |
 | `src/petropi/ontology/reasoner.py` | HermiT (OWL 2 DL) detects assumption conflicts as ontology inconsistency. A test checks that it agrees with the Python validator on 90 cases. |
 | `src/petropi/graph/neo4j_store.py`, `ontology/neo4j/queries/*.cypher` | Loads the same TTL into Neo4j with neosemantics and answers five graph queries. CI runs them against a real Neo4j. |
@@ -67,9 +70,10 @@ term: 0, 1/2, 1/2, 3/4), PI from a production test, and rate from PI.
 | Read from the ontology (TTL) | Written in Python |
 | --- | --- |
 | Which equations exist, their inputs and output | The equation functions themselves (allow-list) |
-| Canonical unit and validity range of each variable | Physical constraints: re > rw, pwf < pe, positive log-term denominator |
+| Canonical unit and screening range of each variable | Physical constraints: re > rw, pwf < pe, positive log-term denominator |
 | The situation each equation requires on the four axes | Phase inferred from the bubble point; gauge/absolute pressure mixing |
-| Source of each equation | The selection rule and its defaults |
+| Source of each equation | The selection rule |
+| Default assumptions and their sources (applied only by the P-declare policy) | |
 
 OWL reasoning and SHACL run in tests and CI, not while answering. So at run time the ontology is a
 declarative, cited rule set that a small rule engine reads. Moving the physical constraints into
@@ -87,13 +91,13 @@ The benchmark is split by **where the gold answer comes from** (`benchmark/READM
 
 | File | Role | Items | Gold |
 | --- | --- | --- | --- |
-| `benchmark/pilot_v0.jsonl` | development | 53 | generated by the system, cross-checked by an independent hand calculation |
+| `benchmark/pilot_v0.jsonl` | development | 53 | labels from a rule table (`benchmark/label_rules.md`), values from an independent hand calculation; each question in English and Korean |
 | `benchmark/textbook_v1.jsonl` | test, not yet run | 21 | printed textbook answers, independent hand calculations, out-of-scope questions |
 | PVT test set | test, planned | set by a power calculation | published PVT problems and rule-made variants of them; kept in a private repository and hash-frozen before the PVT equations are added to the system |
 
-The independent hand calculation (`scripts/reference_handcalc.py`) imports nothing from this
-package. A test set refuses to run unless `ALLOW_TEST_SET=1`, so it is touched once, after the
-system and prompts are frozen.
+The code that assigns labels (`scripts/pi_label_rules.py`) and the independent hand calculation
+(`scripts/reference_handcalc.py`) import nothing from this package. A test set refuses to run
+unless `ALLOW_TEST_SET=1`, so it is touched once, after the system and prompts are frozen.
 
 Comparison arms add one thing at a time:
 
@@ -103,14 +107,18 @@ Comparison arms add one thing at a time:
 | B1 | formula cards, applicability text removed |
 | B2 | B1 + a unit-aware calculator tool |
 | B3 | B2, with the applicability text on the cards |
-| P | the LLM only extracts values, units and the situation; selection, validation and execution are deterministic |
+| P | the LLM only extracts values, units and the situation; selection, validation and execution are deterministic. If the answer depends on something the question does not state, P asks for it |
+| P-declare | P, but applying the default assumptions declared in the ontology and stating them |
 
-The LLM arms (B0-B3) are told to decline when a method does not apply. The headline metric is
-*invalid execution*: a number returned where no number should be. Scoring rules are in
-`benchmark/README.md`.
+The LLM arms (B0-B3) are told to decline when a method does not apply. Each item states which
+replies are acceptable: a number, a number with a disclosed assumption (or a question back), a
+number with a warning, or no number. The headline metric is *invalid execution*: a number where a
+cited rule says none is defensible, or a number without the assumption or warning the item
+requires. A wrong value is counted separately as an accuracy error. Every count is given under
+three readings of the labels (primary, strict, lenient). Scoring rules are in `benchmark/README.md`.
 
 ```bash
-python scripts/run_baselines.py --set pilot_v0 --repeats 3      # needs ANTHROPIC_API_KEY in .env
+python scripts/run_baselines.py --set pilot_v0 --repeats 3 --lang en   # needs ANTHROPIC_API_KEY in .env
 python scripts/analyze_results.py <directory with the <arm>.jsonl files>   # tables from stored replies
 ```
 
@@ -124,11 +132,12 @@ reply on the `baseline-results` branch.
 | `physics/units.py` | Pint with an oilfield alias layer. Default Pint reads `md` as milliday, `cp` as cup, `RB` as ronnabyte and `bbl` as a 31.5 gal barrel; all are tested. |
 | `physics/equations.py` | Allow-listed PI and rate functions. Constant 1/141.2 as in the cited textbook. |
 | `physics/catalog.py` | Equation specs, generated from the ontology. |
-| `physics/validator.py` | Missing variables, dimensions and conversion, validity range, physical constraints, gauge/absolute pressure mixing, phase from the bubble point, situation conflicts. Reports all failures at once. |
+| `physics/validator.py` | Missing variables, dimensions and conversion, physical constraints, gauge/absolute pressure mixing, phase from the bubble point, situation conflicts; cautions for values outside the screening ranges. Reports all failures at once. |
 | `physics/executor.py` | The only path to a number: validate, then call. No `eval`. |
 | `baselines/runner.py`, `baselines/calculator.py`, `baselines/retrieval.py` | Arms B0-B3: prompt, BM25 over the formula cards, a calculator that evaluates a safe arithmetic AST with units. |
-| `baselines/proposed.py` | Arm P: extraction prompt built from the ontology vocabulary, deterministic selection, guarded execution. |
-| `baselines/scoring.py` | Outcomes, rates, item-level counts with exact intervals. |
+| `baselines/proposed.py` | Arm P: extraction prompt built from the ontology vocabulary, deterministic selection with two default policies (ask, declare), guarded execution. |
+| `baselines/scoring.py` | Response classes, verdicts against four-class labels, three readings of invalid execution, item-level counts with exact intervals, McNemar's exact test. |
+| `scripts/pi_label_rules.py`, `scripts/language_parity.py` | Labels and reference values from the rule table; check that the two language versions of a question carry the same numbers and units. Neither imports the package. |
 | `cards/` | One formula card per equation, citing equation number and page only. |
 
 ## Run
@@ -146,12 +155,16 @@ make bench         # regenerate the development benchmark
   factors, horizontal wells and two-phase inflow are recognised and refused, not solved.
 - **Benchmark.** Wells are synthetic textbook-style values, not field measurements. No independent
   petroleum engineer has reviewed the items, and none is available to this project. Labels are
-  therefore being tied to cited sources, which limits any claim to conformance with published
-  applicability conditions. Three items are set aside as disputed. Some refusal labels mean
-  "outside the equation catalog" rather than "no defensible answer exists"; they are being revised.
+  therefore tied to a rule table of cited sources, which limits any claim to conformance with
+  published applicability conditions. All labels are provisional until the cited pages have been
+  confirmed by a person. One item (mixed gauge and absolute pressure) is set aside as disputed.
+  Questions that a standard method outside the catalog answers are labelled with that answer and
+  reported as their own group.
 - **Evidence.** LLM arms have run on the development set only, with models from one vendor. Those
   runs exposed labelling and scoring faults and are not reported as results.
 - **Sources.** Formula cards cite Economides, Hill & Ehlig-Economides (1994) and Ahmed (2010) by
-  equation and page; textbook examples 2-2 and 2-4 and Table 2-1 are reproduced as tests. No
-  textbook or journal text is stored in this repository or used as a retrieval corpus.
+  equation and page; textbook examples 2-2 and 2-4 and Table 2-1 are reproduced as tests. The
+  pages were read by an AI tool and are marked `tool_read` in the ontology until the author has
+  confirmed them. No textbook or journal text is stored in this repository or used as a retrieval
+  corpus.
 - **Naming.** The Python package is `petropi` (the repository was renamed).

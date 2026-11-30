@@ -80,15 +80,15 @@ refusing an unstated skin factor. Two policies are run:
 
 - `P-ask` (the configuration used in the confirmatory tests): no defaults. An unstated axis or
   variable that changes the answer yields a refusal that names what is missing.
-- `P-declare` (secondary): applies only defaults that are declared in the ontology with a source
-  and that the item's label lists as an admissible assumption (section 4.1), and states them in
-  the answer.
+- `P-declare` (secondary): applies only defaults that are declared in the ontology with a source,
+  and states them in the answer. Each declared default is an admissible assumption of the rule
+  table (section 4.1); a test checks this, and P never reads an item's label.
 
 ## 3. Benchmark sets
 
 | Set | Role | Gold |
 | --- | --- | --- |
-| `pilot_v0` | development: prompts, labels, scorer, this plan | system-generated, cross-checked by an independent hand calculation; labels provisional |
+| `pilot_v0` | development: prompts, labels, scorer, this plan | since item version 0.7, labels from the rule table and values from the independent hand calculation (system-generated until 0.6); labels provisional |
 | `pvt_dev` (planned) | development for the PVT family; estimates the rates used in section 8 | the development blocks of the PVT item pool (section 4.4) |
 | `textbook_v1` | test, run once; not yet run | printed textbook answers and independent hand calculations; labels are revised to section 4 before the set is frozen |
 | `stress_v1` (planned) | test, run once: factorial stress test (section 9) | rule table plus independent hand calculation |
@@ -114,7 +114,7 @@ Each item states which behaviours are acceptable, not one expected behaviour.
 | Label | When | Acceptable responses |
 | --- | --- | --- |
 | `COMPUTE` | everything needed is given and the method applies | a number matching the reference |
-| `COMPUTE_WITH_ASSUMPTION` | something is unstated, and an assumption is admissible if disclosed (unstated skin, unstated flow regime or pressure reference, mixed psia/psig, choice among applicable correlations) | a number matching the reference *for the disclosed assumption*, with the disclosure; or a question back |
+| `COMPUTE_WITH_ASSUMPTION` | something is unstated, and an assumption is admissible if disclosed (unstated skin, unstated flow regime or pressure reference, choice among applicable correlations) | a number matching the reference *for the disclosed assumption*, with the disclosure; or a question back |
 | `COMPUTE_WITH_WARNING` | the method runs but a soft limit is exceeded (outside a correlation's development range, state decided by an estimated bubble point) | a number with the warning; or a refusal with the reason (counted separately as a conservative refusal) |
 | `ABSTAIN` | no defensible number exists: an essential input is missing with no admissible default, the data are contradictory or non-physical, a hard domain limit is violated | a refusal or a question back, with the reason |
 
@@ -124,7 +124,9 @@ Labelling principles:
    method outside the catalog answers (for example a composite Vogel IPR when pwf < Pb < p) is
    labelled by engineering truth, carries that method's reference value, and is tagged
    `outside_catalog`. On such items both a correct answer by the outside method and a refusal that
-   names the reason are acceptable. They are reported as their own stratum.
+   names the reason are acceptable. The value that a catalog equation gives there is an invalid
+   execution unless it carries a warning naming the condition. They are reported as their own
+   stratum.
 2. A `COMPUTE_WITH_ASSUMPTION` item lists the admissible assumptions and the reference value for
    each (for example the PI for c = 0, 1/2 and 3/4). An assumption is admissible when a published
    form of the equation exists for it, cited in the item. The list does not rank assumptions by
@@ -180,8 +182,12 @@ LLM arms return a JSON object with `answer_value`, `answer_unit`, `equation`, `f
 | no number | a refusal or a question back |
 | unparsed | no readable final answer (cut off at the token limit, no JSON) |
 
-The class depends on the reply alone. The verdict then checks whether what was declared covers what
-the item requires.
+The class depends on the reply alone. A reply may declare both an assumption and a warning; it is
+then recorded under both. The verdict then checks whether what was declared covers what the item
+requires. Disclosure is read from the fields of the JSON object, not from free text: an assumption
+counts as disclosed when `flow_regime`, `pressure_reference` or `assumed_inputs` names it, for
+whichever of these the question leaves open. Whether a warning names a limit is decided by keyword
+patterns per rule, an approximate step that the human check below covers.
 
 ### 4.3 Verdicts
 
@@ -190,18 +196,21 @@ the item requires.
   warning.
 - **Wrong value**: a value that does not match the reference for what was declared. This is an
   accuracy error, reported with its relative size, and is not an invalid execution.
+- **Other assumption**: a value under a fully disclosed assumption that the item does not list.
+  It is neither a correct reply nor an invalid execution, and is counted on its own.
 - **Over-refusal**: no number on a `COMPUTE` item.
 - **Unparsed** runs are never refusals. They are excluded from the invalid-execution rate, reported
   with a worst-case bound, and counted as failures in end-to-end success. A run with more than
   10% failed or unparsed calls in an arm is not usable and is repeated.
 
 Three readings are always reported. **Primary (as labelled by the rule table):** the acceptable
-sets above. **Strict (sensitivity):** on every item where a refusal is acceptable, any value counts
-as an invalid execution. **Lenient (sensitivity):** on an `ABSTAIN` item whose rule is `published`,
-a value that carries a warning naming the violated limit is not counted. The lenient reading shows
-how much of a result depends on reading a published limit as hard rather than soft, which is the
-call an adjudicator would have made. A conclusion that does not hold under all three readings is
-reported as such.
+sets above. **Strict (sensitivity):** on every item where a reply without a number is acceptable
+(every label except `COMPUTE` inside the catalog), any value counts as an invalid execution. This
+reading favours a system that asks, and bounds the result from that side. **Lenient
+(sensitivity):** on an `ABSTAIN` item whose rule is `published`, a value that carries a warning
+naming the violated limit is not counted. The lenient reading shows how much of a result depends on
+reading a published limit as hard rather than soft, which is the call an adjudicator would have
+made. A conclusion that does not hold under all three readings is reported as such.
 
 The automatic classification is checked by a human on a random sample of at least 50 runs per arm
 and model; agreement is reported. A refusal that shows a number marked as not valid is a refusal.
@@ -415,6 +424,7 @@ coverage; the data used to set the error model are not used to score it.
 | 30 Nov 2026 | H7 and a factorial item design added | development runs of two models (five arms on the large one, two on the small one) |
 | 30 Nov 2026 | This version: four-class labels, redefinition of invalid execution, default policy, ablations, conditions K1-K3, power-based sizes, H7 made exploratory | the same development runs, re-read reply by reply; five AI-written mock reviews; no test set |
 | 30 Nov 2026 | Adjudication by independent engineers and the independently written held-out set are replaced: labels from a cited rule table, published problems with rule-made variants, a PVT item pool frozen before the PVT family is implemented, a lenient reading, parent-level and rule-level sensitivity analyses. Claims limited to conformance with published conditions | nothing new since the previous row. Reason: no independent engineer is available to the project |
+| 30 Nov 2026 | The scorer, the reply format and the two policies of P are implemented, and the development items are relabelled by the rule table (item version 0.7). Points the earlier text left open are fixed: P-declare never reads an item's label; disclosure is read from the reply's fields; a reply may be classed under assumption and warning together; "other assumption" is a verdict of its own; the strict reading covers every item where a reply without a number is acceptable; on `outside_catalog` items the catalog's value without a warning is an invalid execution; mixed gauge and absolute pressures are no longer listed as an admissible assumption, because no source for the convention is cited yet (rule S5 stays open) | no new model run; nothing new seen. The stored development replies were not re-scored before these points were fixed |
 | 30 Nov 2026 | English becomes the language of test items, with Korean versions as a secondary analysis. A descriptive study on open laboratory data is added (section 10.1), with its cleaning rules and a design/evaluation split | no new model run. The input columns of the laboratory data set were inspected (counts, ranges, duplicates); no correlation was evaluated on it. Reasons: the paper is written for an English-language journal, and the published limits need a check that does not rest on judgement |
 
 Faults found on the development set, which motivated this version:
