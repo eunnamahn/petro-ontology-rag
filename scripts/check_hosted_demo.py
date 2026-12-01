@@ -28,7 +28,8 @@ APP = ROOT / "src" / "petropi" / "demo" / "app.py"
 
 
 def screen_checks() -> list[str]:
-    """What a first visitor sees, for a computed value, a question back, a refusal and the two other views."""
+    """What a first visitor sees: a computed value, a question back, a refusal, the recorded runs of the
+    agent in place of the live one, and the equations."""
     from streamlit.testing.v1 import AppTest
 
     def values(elements) -> list[str]:
@@ -57,6 +58,10 @@ def screen_checks() -> list[str]:
     off = [i for i in values(app.info) if i.startswith("This view is off. ")]
     assert off and "ask" not in [b.key for b in app.button], values(app.info)
     done.append(f"model view: {off[0]}")
+
+    assert "**Recorded runs**" in [m.value for m in app.markdown] and app.chat_message
+    done.append("recorded runs replayed without a key: "
+                f"{len(app.chat_message)} messages in the conversation it opens on")
 
     catalog = next(d.value for d in app.dataframe if "Source status" in d.value.columns)
     assert len(catalog) == 6, len(catalog)

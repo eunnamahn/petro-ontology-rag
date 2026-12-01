@@ -6,6 +6,7 @@ here computes a result: every number on the screen comes from ``petropi.agent.to
 
 from __future__ import annotations
 
+import functools
 import importlib.util
 import os
 import re
@@ -89,6 +90,117 @@ def english_names() -> dict[str, str]:
         symbol = str(graph.value(variable, PETRO.symbol))
         names[symbol] = labels[0] if labels else symbol
     return names
+
+
+OUTCOME_WORDS = {"computed": "computed", "needs_input": "asks back", "refused": "refused"}
+# the two examples the screen sets side by side: the same three numbers, and one of them adds a bubble point
+CONTRAST = ("Rate from a productivity index", "Flowing pressure below the bubble point")
+# the one sentence the screen says of the second example in its own words; a test holds that it is true of it
+BELOW_BUBBLE_POINT = ("The flowing pressure pwf is below the bubble point Pb, so gas comes out of the oil "
+                      "and two phases flow.")
+
+
+@functools.lru_cache(maxsize=1)
+def example_outcomes() -> dict[str, str]:
+    """What each example ends in when nothing may be assumed, as the checked tool returns it."""
+    from petropi.agent import tools as T
+
+    outcomes = {}
+    for example in EXAMPLES:
+        values, _ = parse_values(example.values)
+        outcomes[example.title] = T.solve(example.target, values, example.context, "ask")["status"]
+    return outcomes
+
+
+def run_example(title: str, policy: str = "ask") -> dict[str, Any]:
+    """The call and the result of one example, for a part of the screen that shows it as it is."""
+    from petropi.agent import tools as T
+
+    example = next(e for e in EXAMPLES if e.title == title)
+    values, _ = parse_values(example.values)
+    call = {"target": example.target, "inputs": values, "context": dict(example.context), "policy": policy}
+    return {"call": call, "result": T.solve(**call)}
+
+
+PASSES = "passes every check"
+
+
+def decision(call: dict[str, Any], result: dict[str, Any] | None = None) -> dict[str, Any]:
+    """How the equation was chosen, for the screen to print as it is.
+
+    ``rows`` has one row for every equation that computes the target: the situation the ontology
+    declares it for, and what the checks say about it with what the call states. ``summary`` counts
+    them. Nothing is decided here: the rows come from ``find_equations`` and ``check_applicability``,
+    and the equation marked as used is the one ``solve`` reports. Where ``solve`` used a declared
+    default, every equation is checked a second time with the default added, and the row of the
+    equation that was used says what that check returned."""
+    from petropi.agent import tools as T
+
+    result = result or {}
+    used = result.get("equation") if result.get("status") == "computed" else None
+    assumed = [{"symbol": item["symbol"], "value": item["value"], "unit": item["unit"]}
+               for item in result.get("assumed_inputs") or []]
+    # declared defaults that chose the equation (flow regime, pressure reference); the scope premises
+    # (phase, geometry) are filled by check_applicability itself and are not added here
+    situation = {axis: text for axis, text in (result.get("assumed_situation") or {}).items()
+                 if result.get(axis)}
+    names = [f"{item['symbol']} = {item['value']:g} {item['unit']}".strip() for item in assumed]
+    names += [text.split(" (")[0] for text in situation.values()]
+    default = f"the declared default ({', '.join(names)})"
+    with_default = {"inputs": call["inputs"] + assumed,
+                    "context": {**call["context"], **{axis: result[axis] for axis in situation}}}
+
+    rows, passing, passing_with_default = [], 0, []
+    for equation in T.find_equations(call["target"], call["context"])["equations"]:
+        eq_id = equation["eq_id"]
+        check = T.check_applicability(eq_id, call["inputs"], call["context"])
+        verdict = _verdict(check, eq_id)
+        passing += check["passed"]
+        if used and names:
+            again = T.check_applicability(eq_id, **with_default)
+            passing_with_default += [eq_id] * again["passed"]
+            if eq_id == used and not check["passed"]:
+                verdict = f"{verdict}; with {default} added: {_verdict(again, eq_id)}"
+        rows.append({"Equation": eq_id,
+                     "Declared for": ", ".join(
+                         v.replace("_", " ") + (" pressure" if axis == "pressure_reference" else "")
+                         for axis, v in equation["requires"].items()),
+                     "With what is stated": verdict + (" (used)" if eq_id == used else ""),
+                     "failures": len(check["failures"])})
+    # the equation that was used first, then the ones nearest to passing
+    rows.sort(key=lambda row: (row["Equation"] != used, row.pop("failures")))
+
+    if len(rows) == 1:
+        summary = ("1 equation in the ontology computes this quantity. It is checked against what you "
+                   f"stated, and it {'passes' if passing else 'does not pass'}.")
+    else:
+        summary = (f"{len(rows)} equations in the ontology compute this quantity. You do not pick one: "
+                   f"each is checked against what you stated, and {passing} "
+                   f"pass{'es' if passing == 1 else ''}.")
+    if passing > 1:
+        summary += " More than one passes, so the answer depends on what was left open."
+    if used and names:
+        summary += (f" With {default} added, only {used} passes, and it is the one used."
+                    if passing_with_default == [used] else f" {used} is the one used, with {default}.")
+    return {"rows": rows, "summary": summary}
+
+
+def _verdict(check: dict[str, Any], eq_id: str) -> str:
+    return PASSES if check["passed"] else "; ".join(_plain(f["message"], eq_id) for f in check["failures"])
+
+
+def _plain(message: str, eq_id: str) -> str:
+    """A failure message without the equation id it starts with, and with the ontology's names spelled out."""
+    text = message.removeprefix(f"{eq_id} ")
+    return re.sub(r"(\w)=(\w)", r"\1 = \2", text).replace("_", " ")
+
+
+def failed_checks(call: dict[str, Any], eq_id: str) -> list[str]:
+    """The messages of the checks one equation fails for a call, as ``check_applicability`` gives them."""
+    from petropi.agent import tools as T
+
+    check = T.check_applicability(eq_id, call["inputs"], call["context"])
+    return [_plain(failure["message"], eq_id) for failure in check["failures"]]
 
 
 def load_env(path: Path | None = None) -> None:

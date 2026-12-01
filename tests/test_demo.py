@@ -21,6 +21,11 @@ def shown(value: float) -> str:
     return f"{value:.6g}"
 
 
+def shown_value(title: str) -> str:
+    """The value of an example as the screen writes it."""
+    return shown(B.run_example(title)["result"]["value"])
+
+
 J_ALL = shown(T.solve("J", WELL, STEADY)["value"])
 J_NO_SKIN = shown(T.solve("J", WELL[:-1], STEADY, "declare")["value"])
 
@@ -187,12 +192,141 @@ def test_a_situation_outside_every_equation_is_refused_with_the_reason_per_equat
     assert values_of(app.error) == [
         "No number. The stated situation is outside what these equations are declared for."]
     assert not app.metric and not app.success
+    # the reported reason names one equation only, so the screen points at the table instead
+    assert not any(m.startswith("**Reported reason**") for m in values_of(app.markdown))
+    assert ("None of the equations for this quantity can be used with what is stated. "
+            "The table below says why for each one.") in values_of(app.caption)
     (table,) = values_of(app.table)
-    rows = {equation: (row["Situation conflict"], row["Inputs not stated"])
+    rows = {equation: (row["Declared for"], row["With what is stated"])
             for equation, row in table.iterrows()}
-    assert rows["EQ_PI_RADIAL_SS"] == ("flow_regime: needs steady_state, stated transient", "none")
-    assert rows["EQ_PI_FROM_TEST"] == ("none", "pe, pwf, q")
-    assert len(rows) == 5
+    assert rows["EQ_PI_RADIAL_SS"] == ("steady state, single phase oil, radial, boundary pressure",
+                                       "requires flow regime = steady state, question states transient")
+    assert rows["EQ_PI_FROM_TEST"] == (
+        "single phase oil",
+        "missing reservoir pressure (pe); missing bottomhole flowing pressure (pwf); missing oil rate (q)")
+    assert len(rows) == 5 and not any(verdict.startswith("passes") for _, verdict in rows.values())
+
+
+def test_the_choice_of_equation_is_shown_for_a_computed_value_too(screen):
+    app = screen()
+    (table,) = values_of(app.table)
+    verdicts = table["With what is stated"].to_dict()
+    assert verdicts["EQ_PI_RADIAL_SS"] == "passes every check (used)"
+    assert list(verdicts)[0] == "EQ_PI_RADIAL_SS"  # the equation that was used is the first row
+    assert sum(v.startswith("passes") for v in verdicts.values()) == 1 and len(verdicts) == 5
+    assert any(c.startswith("5 equations in the ontology compute this quantity.") and "and 1 passes." in c
+               for c in values_of(app.caption))
+
+
+def test_an_unstated_situation_is_not_read_as_passing(screen):
+    app = screen()
+    check(app.selectbox(key="example").select("Flow regime and pressure reference not stated").run())
+    (table,) = values_of(app.table)
+    verdicts = table["With what is stated"].to_dict()
+    assert not any(v.startswith("passes") for v in verdicts.values())
+    assert verdicts["EQ_PI_RADIAL_SS"] == ("requires flow regime = steady state, which the question does not "
+                                          "state; requires pressure reference = boundary, which the question "
+                                          "does not state")
+    check(app.selectbox(key="example").select("Rate from a productivity index").run())
+    assert ("1 equation in the ontology computes this quantity. It is checked against what you stated, "
+            "and it passes.") in values_of(app.caption)
+
+
+@pytest.mark.parametrize("example,stated,added", [
+    ("Skin factor not stated", "missing skin factor (S)", "S = 0"),
+    ("Flow regime and pressure reference not stated",
+     "requires flow regime = steady state, which the question does not state; requires pressure "
+     "reference = boundary, which the question does not state",
+     "steady-state flow, pressure at the outer boundary"),
+])
+def test_a_declared_default_is_named_where_the_equation_was_chosen(screen, example, stated, added):
+    app = screen()
+    check(app.selectbox(key="example").select(example).run())
+    check(app.radio(key="policy").set_value("declare").run())
+    assert len(app.metric) == 1
+    (table,) = values_of(app.table)
+    (used,) = [(equation, row["With what is stated"]) for equation, row in table.iterrows()
+               if row["With what is stated"].endswith("(used)")]
+    default = f"the declared default ({added})"
+    # the row says what the check returns for what was stated, and never that a missing value passed
+    assert used == ("EQ_PI_RADIAL_SS", f"{B.PASSES} (used)" if stated == B.PASSES else
+                    f"{stated}; with {default} added: {B.PASSES} (used)")
+    assert any(c.endswith(f" With {default} added, only EQ_PI_RADIAL_SS passes, and it is the one used.")
+               for c in values_of(app.caption))
+
+
+def test_the_decision_rows_are_what_the_tools_return():
+    for example in B.EXAMPLES:
+        for policy in ("ask", "declare"):
+            outcome = B.run_example(example.title, policy)
+            call, result = outcome["call"], outcome["result"]
+            chosen = B.decision(call, result)
+            listed = T.find_equations(call["target"], call["context"])["equations"]
+            assert sorted(row["Equation"] for row in chosen["rows"]) == sorted(e["eq_id"] for e in listed)
+            for row in chosen["rows"]:
+                assert set(row) == {"Equation", "Declared for", "With what is stated"}
+                passed = T.check_applicability(row["Equation"], call["inputs"], call["context"])["passed"]
+                assert row["With what is stated"].startswith(B.PASSES) == passed
+            used = [row["Equation"] for row in chosen["rows"]
+                    if row["With what is stated"].endswith("(used)")]
+            assert used == ([result["equation"]] if result["status"] == "computed" else [])
+            assert chosen["rows"][0]["Equation"] == result["equation"] or result["status"] != "computed"
+
+
+@pytest.mark.parametrize("typed", [
+    "", "k = 50 md\nk = 60 md\nh = 30 ft", "T = 60 degF\nk = 50 md", "k = 50 furlongs\nh = 30 ft",
+    "k = -50 md\nh = 30 ft\nmu = 1.2 cp\nBo = 1.25\nre = 1000 ft\nrw = 0 ft\nS = 2",
+    "pe = 3000 psig\npwf = 2200 psia\nq = 560 STB/day", "J = 0.7 STB/day/psi\npe = 3000 psi",
+])
+def test_the_choice_of_equation_can_be_listed_for_any_typed_values(typed):
+    values, _ = B.parse_values(typed)
+    for target in ("J", "q"):
+        for stated in ({}, STEADY, {"flow_regime": "transient"}, {"phase": "two_phase"}):
+            for policy in ("ask", "declare"):
+                call = {"target": target, "inputs": values, "policy": policy,
+                        "context": {axis: stated.get(axis, "unknown") for axis in B.AXES}}
+                result = T.solve(**call)
+                if "error" in result:  # the screen prints the error and lists nothing
+                    continue
+                chosen = B.decision(call, result)
+                assert chosen["rows"] and chosen["summary"].endswith(".")
+                assert (result["status"] == "computed") == any(
+                    row["With what is stated"].endswith("(used)") for row in chosen["rows"])
+
+
+def test_the_first_screen_sets_two_questions_with_the_same_numbers_side_by_side(screen):
+    app = screen()
+    shown = values_of(app.markdown)
+    question_a = next(m for m in shown if m.startswith("**Question A**"))
+    question_b = next(m for m in shown if m.startswith("**Question B"))
+    assert question_b.replace("Question B, with a bubble point", "Question A") == \
+        question_a.replace(". What is", ", Pb = 2500 psi. What is")
+    rate = shown[shown.index(question_a) + 1]
+    assert rate == f"### {shown_value('Rate from a productivity index')} STB/day"
+    assert shown[shown.index(question_b) + 1] == "### No number"
+    captions = values_of(app.caption)
+    assert ("Check that failed: EQ_RATE_FROM_PI requires phase = single phase oil, a stated pressure is "
+            "below the bubble point Pb (two phase).") in captions
+    # the one sentence the screen says of this example in its own words holds for the example
+    assert B.CONTRAST == ("Rate from a productivity index", "Flowing pressure below the bubble point")
+    call = B.run_example(B.CONTRAST[1])["call"]
+    stated = {value["symbol"]: value["value"] for value in call["inputs"]}
+    assert stated["pwf"] < stated["Pb"] and B.BELOW_BUBBLE_POINT in captions
+    derived = T.check_applicability("EQ_RATE_FROM_PI", call["inputs"], call["context"])["conversions"]
+    assert derived == ["phase derived from Pb: two_phase"]
+    # the scene shows no number of its own: the value on the left is the one the checked tool returns
+    assert len(app.metric) == 1 and not app.error
+
+
+def test_each_example_is_listed_with_what_it_ends_in(screen):
+    app = screen()
+    options = app.selectbox(key="example").options
+    assert options[0] == "Steady state, every input stated  ·  computed"
+    assert {o.rsplit("  ·  ", 1)[1] for o in options} == {"computed", "asks back", "refused"}
+    for example in B.EXAMPLES:
+        values, _ = B.parse_values(example.values)
+        outcome = T.solve(example.target, values, example.context)["status"]
+        assert B.example_outcomes()[example.title] == outcome
 
 
 @pytest.mark.parametrize("example,headline", [
@@ -285,6 +419,57 @@ def test_without_a_key_the_agent_view_is_off(screen):
     assert "ask" not in [b.key for b in app.button]
 
 
+def test_recorded_runs_are_replayed_without_a_key(screen):
+    from petropi.demo import recorded as R
+
+    document = R.load_runs()
+    if not document["runs"]:
+        pytest.skip("nothing has been recorded yet")
+    models = list(dict.fromkeys(run["model"] for run in document["runs"]))
+    app = screen()
+    assert any(m == "**Recorded runs**" for m in values_of(app.markdown))
+    assert any("Looking at them calls no model." in c for c in values_of(app.caption))
+    choice = app.selectbox(key="recorded")
+    assert len(choice.options) == len(R.QUESTIONS)
+    # it opens on the conversation of two turns: a value left out, then stated
+    assert choice.value == R.FIRST_SHOWN == "no_skin"
+    assert len(app.chat_message) == 4 * len(models)
+
+    def recorded_answers(question):
+        return [turn["answer"] for run in R.runs_of(document, question) for turn in run["turns"]]
+
+    def model_texts(page):
+        """The texts shown in the answers, without the tool-call lines above them."""
+        return [m for message in page.chat_message if message.name == "assistant"
+                for m in values_of(message.markdown) if not m.startswith("Tool call `")]
+
+    # what code wrote is shown as it is stored, and apart from the model's own text
+    assert values_of(app.code) == [R.parts(a)[0] for a in recorded_answers("no_skin") if R.parts(a)[0]]
+    assert model_texts(app) == [R.parts(a)[1].replace("$", "\\$") for a in recorded_answers("no_skin")
+                                if R.parts(a)[1]]
+    calls = [m for m in values_of(app.markdown) if m.startswith("Tool call `")]
+    assert len(calls) == sum(len(a["trace"]) for a in recorded_answers("no_skin"))
+    assert all(c.split("`")[1] in {tool.__name__ for tool in T.TOOLS} for c in calls)
+
+    check(app.selectbox(key="recorded").select("stated").run())  # one question and one answer per model
+    assert len(app.chat_message) == 2 * len(models)
+
+    check(app.selectbox(key="recorded").select("explain").run())  # no calculation: the model's text only
+    assert not app.code and model_texts(app) == [a["text"].replace("$", "\\$")
+                                                 for a in recorded_answers("explain")]
+    assert sum(c.startswith("The model's own text. No calculation was run") for c in values_of(app.caption)) \
+        == len(models)
+
+    withheld = next(run["id"] for run in document["runs"]
+                    if any(turn["answer"]["withheld_numbers"] for turn in run["turns"]))
+    check(app.selectbox(key="recorded").select(withheld).run())
+    notes = [c for c in values_of(app.caption) if c.startswith("Rule at work: the model's own text held")]
+    numbers = [a["withheld_numbers"] for a in recorded_answers(withheld) if a["withheld_numbers"]]
+    assert len(notes) == len(numbers) and all(f"({', '.join(n)})" in note
+                                              for n, note in zip(numbers, notes, strict=True))
+    assert "ask" not in [b.key for b in app.button]  # still no way to call a model from this copy
+
+
 def test_agent_view_shows_the_checked_answer_and_the_tool_calls(screen, monkeypatch):
     pytest.importorskip("langgraph")
     from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
@@ -307,7 +492,7 @@ def test_agent_view_shows_the_checked_answer_and_the_tool_calls(screen, monkeypa
     app = screen()
     check(app.button(key="ask").click().run())
     assert asked == [B.MODELS[0]]
-    (text,) = [c for c in values_of(app.code) if c.startswith("J = ")]
+    text = values_of(app.code)[0]  # the live answer; the recorded runs come after it
     assert text.splitlines()[0] == f"J = {J_ALL} stock_tank_barrel/day/psi"
     assert "The productivity index follows from the steady-state form." in text
     trace = next(d.value for d in app.dataframe if "Outcome" in d.value.columns)

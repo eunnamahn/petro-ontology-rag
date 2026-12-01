@@ -1,5 +1,6 @@
 name: agent-demo
-# Manually triggered: an exploratory run of the LangGraph agent on the development set. The agent is
+# Manually triggered: an exploratory run of the LangGraph agent on the development set, or (record:
+# true) a recording of the demo's own questions for the demo screen to replay. The agent is
 # not an evaluation arm. Records and a summary are kept as a workflow artifact; nothing is committed.
 # Needs the repository secret ANTHROPIC_API_KEY. Every item calls a paid API.
 on:
@@ -20,6 +21,9 @@ on:
       limit:
         description: "First N items only (0 = all)"
         default: "0"
+      record:
+        description: "true: instead, record the demo's own questions with both models (for the demo screen)"
+        default: "false"
 
 permissions:
   contents: read
@@ -35,6 +39,7 @@ jobs:
           python-version: "3.11"
       - run: pip install -e ".[agent]"
       - name: Run the agent on the development set
+        if: ${{ inputs.record != 'true' }}
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
@@ -42,6 +47,13 @@ jobs:
           python scripts/run_agent_demo.py --set pilot_v0 --model "${{ inputs.model }}" \
             --policy "${{ inputs.policy }}" --lang "${{ inputs.lang }}" \
             --per-category ${{ inputs.per_category }} --limit ${{ inputs.limit }}
+      - name: Record the demo's questions (one run per question and model)
+        if: ${{ inputs.record == 'true' }}
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          test -n "$ANTHROPIC_API_KEY" || { echo "::error::Add the ANTHROPIC_API_KEY repository secret"; exit 1; }
+          python scripts/record_agent_runs.py --out results/agent/recorded_runs.json
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
