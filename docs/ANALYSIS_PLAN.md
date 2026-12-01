@@ -448,11 +448,14 @@ instruction, before transcription starts. At that point the two theses (Labedi 1
 1984) had been opened only to locate their data tables (list of tables, appendix titles); no
 value in them had been read.
 
-- **Data.** Bubble-point pressures transcribed by the author from the source studies named on the
-  sheets of the collection, theses first (Labedi 1982; Owolabi 1984), journal and conference
-  papers next. A transcribed row is matched to a row of the collection on the other columns (Rs,
-  oil and gas gravity, temperature, Bo); a row that does not match within rounding is left out and
-  counted. A second transcription of a seeded 10% of rows gives the transcription error rate.
+- **Data.** Bubble-point pressures from the source studies named on the sheets of the collection,
+  theses first (Labedi 1982; Owolabi 1984), journal and conference papers next. Theses are
+  transcribed by Claude from the page images; SPE papers are transcribed by the author by hand, as
+  SPE works are not given to AI tools. A transcribed row is matched to a row of the collection on
+  the other columns (Rs, oil and gas gravity, temperature, Bo); a row that does not match within
+  rounding is left out and counted. The author checks a seeded 10% of the rows transcribed by
+  Claude against the original page, which gives the transcription error rate; if it exceeds 1% of
+  checked values, every row of that source is checked.
 - **Cleaning and split.** As in section 10.1: identical rows kept once; the Pakistan sheet
   reported separately; the same seeded 20% design subset, stratified by sheet, for writing the
   code; the 80% subset analysed once, after the tag.
@@ -516,6 +519,7 @@ coverage; the data used to set the error model are not used to score it.
 | 1 Dec 2026 | A check that cannot be made now fails instead of passing. (1) "Unknown" on a situation axis no longer meets an equation's requirement. An open phase or geometry is read as the scope of the catalog (single-phase oil, radial flow; rule table section 3), declared in the ontology as a scope premise with a source, applied under both policies and stated in the answer; stating the scope is not scored for any arm. An open axis that no premise covers fails with SITUATION_NOT_STATED, reported when nothing stated has failed. Until now an open phase or geometry passed silently: P-declare computed a gas-well item with the oil equation without saying what it assumed, and a P-ask run with the flow regime stated would have done the same. (2) Two different values for one quantity are refused (rule S4) instead of the last one being used; statements whose rounding intervals overlap ("3000 psi (20.7 MPa)") are one value. (3) A bubble-point pressure, or a pressure compared with it, whose unit cannot be read leaves the phase undecided and is refused, instead of the phase check being skipped; a bubble point with no pressure to compare decides nothing. (4) A refusal because the stated situation is outside every equation names what each candidate requires. The cards for B3 get the matching sentences (one value per quantity, the scope premise, the stated situation, the undecided phase), generated from the same table, so the stored B3 runs were made with the earlier cards. Found by re-reading the demo screen and an AI-written mock review of report version 4. Still open: a guard against an extraction that misses a stated fact | no new model run. Replaying the 954 stored extractions of P and P-declare through the changed code and scoring them again gives the same outcome and the same verdict for every run (`scripts/replay_extractions.py`). Of the 451 runs that return a value, 105 rest on the phase premise and 18 on the geometry premise, and their answers now state it. B3 has not been rerun with the new cards |
 | 1 Dec 2026 | Section 10.1a (deviation: Bo analysed on every row) and 10.1b (draft decision rule for bubble-point limits) added | Bo errors of five correlations on all 892 rows; no bubble-point value |
 | 1 Dec 2026 | Section 10.1b fixed without changes, approved by the author | Bo errors of five correlations on all 892 rows; table locations in the two theses; no bubble-point value |
+| 1 Dec 2026 | 10.1b, Data: theses transcribed by Claude and checked by the author on a seeded 10% (was: transcribed by the author); approved by the author | as the row above; no bubble-point value |
 
 Faults found on the development set, which motivated this version:
 
