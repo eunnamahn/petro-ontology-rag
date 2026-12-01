@@ -527,6 +527,53 @@ Consequences:
    This changes 10.1b's data definition after the values were transcribed but before any analysis,
    and it follows from the definition of the correlations' inputs, not from results.
 
+### 10.1d Outcome of the transcription check, and the design subset (1 Dec 2026)
+
+**Check.** The author compared the 116 bubble-point values without a check column (Labedi Table
+C-3, 92; Owolabi Tables 2 and 9, 24) and the oil gravity of Labedi Table C-1 row 156 with the
+original pages: all 117 agreed. The 247 values of Table C-1 agreed with its check column. **No
+bubble-point value was corrected (0 of 363).**
+
+The five values flagged for the other columns were settled as follows. Labedi Table C-3 prints,
+beside each row, a bubble point calculated from the row's inputs by the thesis's own fit in
+Standing's variables. Fitted on the 88 rows without a flag, ln of that column is exactly linear in
+ln Rp, ln gas gravity, oil gravity and temperature (residuals below 0.001%). Solving it for the
+four illegible gas gravities gives 1.009, 0.942, 0.889 and 1.228 (rows 28, 51, 64, 77); with them,
+all 92 rows reproduce the printed column, which also confirms the transcribed Rp, gas gravity, oil
+gravity and temperature of every row of the table. Two of the four differ from the collection
+(rows 51 and 64: 0.842 and 0.899 there). Table C-1 row 156 reads 36.0 degAPI, as do the other rows
+of the same oil; the collection has 26.0. **Three values of the collection are corrected**
+(`CORRECTIONS` in `scripts/pb_range_check.py`); no transcribed value of another column was used
+uncorrected. The calculated column was not compared with the measured bubble points.
+
+The oil of Table C-3 row 17 has 227 degF there and 277 degF in Table C-1 row 51; the thesis's own
+calculated value for row 17 uses 227 degF. As recommended in the check list, and not objected to by
+the author, this oil is left out of the primary analysis and kept in the sensitivity analysis.
+
+**Oils.** An oil is identified by source study, measured bubble point and temperature, with the
+one alias above. Rows of Table C-3 that share both are taken as samples of one oil (four groups,
+11 rows). This gives 84 oils in the primary rows of the Africa sheet (91 rows), 24 in the Alaska
+sheet, and 33 more that appear only in Table C-1.
+
+**Design subset.** Oils are ordered by SHA-256 of seed, sheet and oil, inside strata of sheet by
+"has a primary row", and the first round(0.2 n) of each stratum form the design subset (seed
+20261201): 17 of 84 primary Labedi oils, 5 of 24 Owolabi oils, 7 of 33 Table C-1-only oils. Every
+row of an oil, in either table, goes with the oil. The sheets transcribed by the author later get
+their own strata, so their assignment does not move the ones above. `scripts/pb_range_check.py`
+refuses to analyse the evaluation subset until the tag `analysis-plan-v2` exists.
+
+**Design-subset run, to write the code.** On the design subset (23 primary rows, 22 oils) every
+group is below 30 rows and gets no call, except where an outside row gives a non-physical value
+(Petrosky-Farshad, rows below its Rs range). Decided by the author on 1 Dec 2026, before the tag:
+"rows outside that limit only" means rows outside that limit and inside every other limit of the
+correlation (primary); rows outside that limit whatever the others are a sensitivity analysis.
+Reason: the call is about one limit, and a row outside two limits cannot tell which of them caused
+its error; rows outside several limits are covered by the "outside any limit" group. Also
+decided: Valko-McCain is defined with separator gas gravity; Table C-3 and Owolabi give total gas
+gravity, which is used in its place and stated as a limitation (total gas gravity tends to exceed
+the separator value, which would bias this correlation's bubble point low). No source in hand gives
+both the separator gas gravity and the total gas-oil ratio. Ranges are still the secondary-source values pending the source check (A1).
+
 ### 10.2 Uncertainty intervals (exploratory)
 
 Propagating correlation error and input uncertainty by Monte Carlo (formerly H7) is exploratory.
@@ -559,6 +606,7 @@ coverage; the data used to set the error model are not used to score it.
 | 1 Dec 2026 | Section 10.1c added: composition of the Africa and Alaska sheets; proposal to analyse one row per oil | bubble-point values of the two theses transcribed and matched to the collection; no correlation evaluated on them |
 | 1 Dec 2026 | 10.1b, Data: the seeded 10% check replaced by a check of every transcribed bubble-point value (check column of Table C-1, or the author for the 116 values without one); approved by the author | bubble-point values transcribed; no correlation evaluated on them |
 | 1 Dec 2026 | 10.1c, consequence 2 (one row per oil; Africa rows 248-339 primary) approved by the author | bubble-point values transcribed; no correlation evaluated on them |
+| 1 Dec 2026 | Section 10.1d: outcome of the check (0 of 363 bubble points corrected; 3 values of the collection corrected), definition of an oil, the seeded design subset; the author decided that a single-limit group holds rows outside that limit only (others as sensitivity) and that Valko-McCain takes total gas gravity | bubble-point values checked; the calculated column of Labedi Table C-3 used to settle illegible inputs; correlations run on the design subset only (23 rows) |
 
 Faults found on the development set, which motivated this version:
 
