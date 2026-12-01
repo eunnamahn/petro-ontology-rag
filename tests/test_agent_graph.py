@@ -176,7 +176,8 @@ def test_rule_c_the_caller_sets_the_policy_not_the_model(policy, status):
                        AIMessage(""), policy=policy), it["question_en"])
     assert answer["status"] == status and answer["policy"] == policy
     if status == "computed":
-        assert answer["text"].count("Assumed: ") == 2 and "EHE 1994" in answer["text"]
+        # two declared defaults (regime, pressure reference) and the two scope premises (phase, geometry)
+        assert answer["text"].count("Assumed: ") == 4 and "EHE 1994" in answer["text"]
     assert score(it, to_reply(answer))["acceptable"]
 
 

@@ -3,9 +3,6 @@
 **Applicability-aware calculation for petroleum engineering questions: an LLM reads the question,
 a machine-readable rule set decides whether an equation may be used, and allow-listed code computes.**
 
-**Try it: <https://petro-ontology-rag.streamlit.app>.** The checked calculator and recorded runs of
-the agent. It needs no key and calls no model (see "Demo screen").
-
 An LLM asked to compute a productivity index will usually produce a number. The failure that
 matters is quiet: a thickness in metres used as feet, a pseudo-steady-state question answered with
 the steady-state formula, a skin factor that was never given. This project lets the LLM *interpret*
@@ -13,14 +10,14 @@ and lets tested code *compute*. Every equation has a machine-readable "manual" (
 required flow situation, source), and a calculation runs only after every check passes. Otherwise
 the system returns no number and says what is wrong or what it needs to be told.
 
-> **Status, 1 Dec 2026.** Working: the deterministic core, the ontology and its quality gates, a
+> **Status, 30 Nov 2026.** Working: the deterministic core, the ontology and its quality gates, a
 > Neo4j view, a development benchmark, four comparison arms plus the proposed system, and an
 > evaluation harness that runs on GitHub Actions, with four-class labels that follow a cited rule
 > table and questions in English and Korean, an MCP server that exposes the guarded tools, a
 > LangGraph agent over them (tested with a scripted model, and run once with two real models on
 > the development set), a read-only SPARQL endpoint that CI checks against the in-process store,
-> and a demo screen over the same checked path, with a public copy that replays recorded runs of
-> the agent. In progress: a second equation family (PVT correlations). **No result is claimed yet.**
+> and a demo screen over the same checked path. In progress: a second equation family (PVT
+> correlations). **No result is claimed yet.**
 > Development-set runs exist and have so far been used to debug the benchmark and the scorer (see
 > "Honest limits").
 
@@ -45,15 +42,21 @@ inputs = [X(symbol="k", value=50, unit="md"), X(symbol="h", value=9.144, unit="m
           X(symbol="re", value=1000, unit="ft"), X(symbol="rw", value=0.354, unit="ft"),
           X(symbol="S", value=2)]
 
-run("EQ_PI_RADIAL_SS", inputs).value            # 0.7120 STB/day/psi (h converted 9.144 m -> 30 ft)
+steady = QueryContext(flow_regime="steady_state", pressure_reference="boundary")
+out = run("EQ_PI_RADIAL_SS", inputs, steady)
+out.value                                          # 0.7120 STB/day/psi (h converted 9.144 m -> 30 ft)
+out.validation.assumed_situation                   # phase and geometry not stated: read as the scope, with sources
+run("EQ_PI_RADIAL_SS", inputs).status              # "abstained": SITUATION_NOT_STATED (regime, pressure reference)
 run("EQ_PI_RADIAL_SS", inputs,
     QueryContext(flow_regime="transient")).status  # "abstained": ASSUMPTION_VIOLATED
-run("EQ_PI_RADIAL_SS", inputs[:-1]).status         # "abstained": MISSING_VAR (skin factor)
+run("EQ_PI_RADIAL_SS", inputs[:-1], steady).status # "abstained": MISSING_VAR (skin factor)
 ```
 
 Failure codes: `MISSING_VAR`, `UNIT_MISMATCH`, `NONPHYSICAL`, `ASSUMPTION_VIOLATED`,
-`UNKNOWN_EQUATION`, `NO_APPLICABLE_EQUATION`, and `OUT_OF_RANGE` for hard limits that a source
-states (this family has none). The numeric bounds of the variables are screening bounds without a
+`SITUATION_NOT_STATED`, `CONFLICTING_INPUT`, `UNKNOWN_EQUATION`, `NO_APPLICABLE_EQUATION`, and
+`OUT_OF_RANGE` for hard limits that a source states (this family has none). A check that cannot be
+made fails: a situation the equation requires and the question does not state is read as a declared
+scope premise (single-phase oil, radial flow) and reported, or it is `SITUATION_NOT_STATED`. The numeric bounds of the variables are screening bounds without a
 published source: a value outside them is computed and flagged with a caution, not refused. A value
 or a result that is not a finite number (NaN, infinity, an overflow) is refused as `NONPHYSICAL`.
 
@@ -62,8 +65,8 @@ or a result that is not a finite number (NaN, infinity, an overflow) is refused 
 | Piece | What it does |
 | --- | --- |
 | `ontology/petro_core.ttl` | Classes for Equation, Variable, Source and four axes of applicability: flow regime (steady state, pseudo-steady state, transient), phase (single-phase oil, two-phase, gas), geometry (radial, linear), pressure reference (boundary, average, measured). Classes on each axis are pairwise disjoint. Reuses QUDT quantity kinds, SKOS labels (Korean and English synonyms) and PROV-O provenance. |
-| `ontology/equations_pi.ttl` | 12 variables with canonical units and screening ranges; 6 equations with inputs, output, required situation, implementation key and source (equation number and page); 3 default assumptions, each with the source of the published form it corresponds to. |
-| `ontology/shapes.ttl` | SHACL gates run in CI: every equation is executable and cited, every variable has a unit, bilingual labels and min ≤ max, every default assumption cites a source, every source says who checked its page. |
+| `ontology/equations_pi.ttl` | 12 variables with canonical units and screening ranges; 6 equations with inputs, output, required situation, implementation key and source (equation number and page); 3 default assumptions, each with the source of the published form it corresponds to; 2 scope premises (single-phase oil, radial flow: what the whole catalog is written for), each with its source. |
+| `ontology/shapes.ttl` | SHACL gates run in CI: every equation is executable and cited, every variable has a unit, bilingual labels and min ≤ max, every default assumption cites a source, a scope premise is a situation and not a value, every source says who checked its page. |
 | `ontology/cq/*.rq` | 10 competency questions in SPARQL, e.g. "which equations can be used under transient flow?", "which equations have all their inputs given q, pe, pwf?". |
 | `src/petropi/ontology/reasoner.py` | HermiT (OWL 2 DL) detects assumption conflicts as ontology inconsistency. A test checks that it agrees with the Python validator on 90 cases. |
 | `src/petropi/graph/neo4j_store.py`, `ontology/neo4j/queries/*.cypher` | Loads the same TTL into Neo4j with neosemantics and answers five graph queries. CI runs them against a real Neo4j. |
@@ -81,7 +84,8 @@ term: 0, 1/2, 1/2, 3/4), PI from a production test, and rate from PI.
 | Canonical unit and screening range of each variable | Physical constraints, in one table (`physics/conditions.py`): re > rw, pwf < pe, positive log-term denominator |
 | The situation each equation requires on the four axes | Phase inferred from the bubble point; gauge/absolute pressure mixing |
 | Source of each equation | The selection rule |
-| Default assumptions and their sources (applied only by the P-declare policy) | |
+| Default assumptions and their sources (applied only by the P-declare policy) | The rule that a quantity stated twice has to be stated consistently (rounding intervals) |
+| Scope premises and their sources: what an unstated phase or geometry is read as, under both policies, and stated in the answer | |
 
 OWL reasoning and SHACL run in tests and CI, not while answering. So at run time the ontology is a
 declarative, cited rule set that a small rule engine reads. Moving the physical constraints into
@@ -145,7 +149,7 @@ Comparison arms add one thing at a time:
 | B1 | formula cards, applicability text removed |
 | B2 | B1 + a unit-aware calculator tool |
 | B3 | B2, with the applicability text on the cards, including every condition that P checks (written out from the validator's own table) |
-| P | the LLM only extracts values, units and the situation; selection, validation and execution are deterministic. If the answer depends on something the question does not state, P asks for it |
+| P | the LLM only extracts values, units and the situation; selection, validation and execution are deterministic. If the answer depends on something the question does not state, P asks for it. An unstated phase or geometry is read as the scope of the catalog (single-phase oil, radial flow) and the answer says so; a stated gas well or linear flow is never read over |
 | P-declare | P, but applying the default assumptions declared in the ontology and stating them |
 
 The LLM arms (B0-B3) are told to decline when a method does not apply. Each item states which
@@ -158,6 +162,7 @@ three readings of the labels (primary, strict, lenient). Scoring rules are in `b
 ```bash
 python scripts/run_baselines.py --set pilot_v0 --repeats 3 --lang en   # needs ANTHROPIC_API_KEY in .env
 python scripts/analyze_results.py <directory with the <arm>.jsonl files>   # tables from stored replies
+python scripts/replay_extractions.py <directory with stored P runs>         # P's stored replies through the current code
 ```
 
 The `baselines` workflow (Actions tab) does the same with a repository secret and stores every
@@ -244,68 +249,46 @@ passed for the right quantity or with the unit the user wrote, and a value writt
 
 ## Demo screen
 
-**Public copy: <https://petro-ontology-rag.streamlit.app>.** It needs no key and calls no model.
-The host puts an app to sleep after 12 hours without visits; a visitor then presses a button and
-waits for it to start.
-
 ```bash
 pip install -e ".[demo]"                 # add ",agent" for the model view
 streamlit run src/petropi/demo/app.py    # or: make demo
 ```
 
-![The first screen](docs/img/demo_first_screen.png)
-
-*The first screen. Two questions with the same three numbers: one is computed, and the one that
-adds a bubble point above the flowing pressure gets no number. Below them is the calculator, with
-a table of every equation that computes the quantity, the situation the ontology declares it for
-and what the checks return for it.*
-
 ![A value computed with a declared assumption](docs/img/demo_declared_assumption.png)
 
 *The skin factor is not stated. Under "declare" the declared default is used and named with its
-source, and the table says that no equation passes with what is stated. Under "ask" the screen
-asks for the value and shows no number.*
+source. Under "ask" the screen asks for it and shows no number.*
 
-![Recorded runs of the agent](docs/img/demo_recorded_runs.png)
+![A question outside every equation](docs/img/demo_refusal.png)
 
-*One recorded question, put to two models. Both pass the stated values to `solve` and get the same
-rate from it. The first model's own text held a number that is neither in the question nor in a
-tool result, so only the lines written by code are shown.*
+*Transient flow is outside every equation in the catalog. No number is shown, and each equation is
+listed with what rules it out.*
 
 The screen is a thin layer over `solve`, the function the MCP server exposes, and computes nothing
 itself. Typed lines (`k = 50 md`) are read and handed to the checked path, a line that cannot be
 read is reported instead of guessed, and the outcome is shown as returned, with the call and the
-raw result available as JSON. Under every outcome a table lists each equation that computes the
-quantity, the situation the ontology declares it for and what `check_applicability` returns for
-it with the stated values, so the choice of equation can be read off. The user never picks one.
-Ten examples cover a computed value, a unit conversion, a missing value (asked for, or filled with
-a declared default that is named), a value outside the usual range (computed with a caution), and
-refusals for a wrong unit, an impossible geometry, a pressure below the bubble point and a flow
-regime outside the catalog. `?example=5&policy=declare` in the address opens a given case.
+raw result available as JSON. Eleven examples cover a computed value, a unit conversion, a missing
+value (asked for, or filled with a declared default that is named), a value outside the usual
+range (computed with a caution), and refusals for a wrong unit, an impossible geometry, a pressure
+below the bubble point, a gas well with the same three numbers as a computed rate, and a flow
+regime outside the catalog. `?example=5&policy=declare` in the
+address opens a given case.
 
-A second view puts the LangGraph agent in front of the same tools. Asking a question there is
-offered only when `ANTHROPIC_API_KEY` is set, and each question calls a paid API. That live part
-has been tried with a scripted model only. Without a key, and under the live part with one, the
-view replays recorded runs (`src/petropi/demo/recorded_runs.json`): ten questions written for the
-demo, eleven turns, each put once to claude-haiku-5-5 and to claude-sonnet-5-5 on 30 November
-2026 (UTC) by the workflow `agent-demo` (`scripts/record_agent_runs.py`) and stored as returned,
-with nothing retried or left out. For each answer the replay shows the tool calls with what the
-model passed, the lines code wrote from the tool result, and the model's own text or the note
-that rule B withheld it. In these recordings rule A stopped no call and rule B withheld the
-model's text in 4 of the 22 answers. A test recomputes every recorded value from the arguments
-the model passed. The questions are not benchmark items, and the recordings are not a result of
-the study. A third view lists the equations and variables as read from the ontology.
+A second view puts the LangGraph agent in front of the same tools. It is offered only when
+`ANTHROPIC_API_KEY` is set, and each question asked there calls a paid API. This view has been
+tried with a scripted model only. A third view lists the equations and variables as read from
+the ontology.
 
 The tests drive the screen without a browser (Streamlit's AppTest), and none of them can reach a
-paid API. The screen has been started on Linux and on one Windows machine. It has had no review
-from outside the project.
+paid API. The screen has been started on Linux and on one Windows machine, and nobody outside the
+project has used it.
 
-The public copy runs on Streamlit Community Cloud from the `main` branch: entry point
-`src/petropi/demo/app.py`, Python 3.11, no secrets. That service installs
-`src/petropi/demo/requirements.txt` (pinned versions, without the agent packages) and runs the
-file from a checkout, so on the public copy the live model view stays off and nothing can call a
-paid API. CI runs the screen from that file alone, with the package not installed, on Python
-3.11, 3.12 and 3.13 (`scripts/check_hosted_demo.py`).
+The screen is prepared for Streamlit Community Cloud: entry point `src/petropi/demo/app.py`, no
+secrets. That service installs `src/petropi/demo/requirements.txt` (pinned versions, without the
+agent packages) and runs the file from a checkout, so on a public copy the model view stays off
+and nothing can call a paid API. CI runs the screen from that file alone, with the package not
+installed, on Python 3.11, 3.12 and 3.13 (`scripts/check_hosted_demo.py`). It has not been
+deployed yet.
 
 ## Modules
 
@@ -314,7 +297,7 @@ paid API. CI runs the screen from that file alone, with the package not installe
 | `physics/units.py` | Pint with an oilfield alias layer. Default Pint reads `md` as milliday, `cp` as cup, `RB` as ronnabyte and `bbl` as a 31.5 gal barrel; all are tested. |
 | `physics/equations.py` | Allow-listed PI and rate functions. Constant 1/141.2 as in the cited textbook. |
 | `physics/catalog.py` | Equation specs, generated from the ontology. |
-| `physics/validator.py` | Missing variables, dimensions and conversion, physical constraints, gauge/absolute pressure mixing, phase from the bubble point, situation conflicts; cautions for values outside the screening ranges. Reports all failures at once. |
+| `physics/validator.py` | Missing variables, dimensions and conversion, physical constraints, gauge/absolute pressure mixing, phase from the bubble point, situation conflicts, two values for one quantity; cautions for values outside the screening ranges. A check that cannot be made fails: an unstated situation is read as a declared scope premise (and reported) or is a failure, never a pass. Reports all failures at once. |
 | `physics/conditions.py` | The table of physical checks that the validator runs, and the same conditions as sentences for the cards that arm B3 reads. |
 | `physics/executor.py` | The only path to a number: validate, then call. No `eval`. |
 | `baselines/runner.py`, `baselines/calculator.py`, `baselines/retrieval.py` | Arms B0-B3: prompt, BM25 over the formula cards, a calculator that evaluates a safe arithmetic AST with units. |
@@ -323,8 +306,7 @@ paid API. CI runs the screen from that file alone, with the package not installe
 | `scripts/pi_label_rules.py`, `scripts/language_parity.py` | Labels and reference values from the rule table; check that the two language versions of a question carry the same numbers and units. Neither imports the package. |
 | `agent/tools.py`, `agent/mcp_server.py` | The guarded path as JSON-in, JSON-out tools, and the MCP server (stdio) that exposes them. |
 | `agent/graph.py`, `agent/provenance.py`, `agent/ask.py` | The LangGraph agent, the checks on where a number came from, and its command line. |
-| `demo/app.py`, `demo/backend.py` | The Streamlit screen over `solve`, and what it needs besides widgets: reading typed values, the examples, the table of how an equation was chosen, the optional agent. |
-| `demo/recorded.py`, `scripts/record_agent_runs.py` | The questions written for the demo and the recorded runs the screen replays; the script that puts them to real models (paid, run by the workflow `agent-demo`) and reads the records back from the job log. |
+| `demo/app.py`, `demo/backend.py` | The Streamlit screen over `solve`, and what it needs besides widgets: reading typed values, the examples, the optional agent. |
 | `cards/` | One formula card per equation, citing equation number and page only. |
 
 ## Run

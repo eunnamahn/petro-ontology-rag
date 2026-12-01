@@ -53,7 +53,10 @@ class Example:
 
 
 _WELL = "k = 50 md\nh = 30 ft\nmu = 1.2 cp\nBo = 1.25\nre = 1000 ft\nrw = 0.3 ft\n"
-_STEADY = {"flow_regime": "steady_state", "pressure_reference": "boundary"}
+# The examples that state the regime state the whole situation, so a fully stated question shows no
+# assumption. Examples that leave the phase or geometry open show the scope premise in the answer.
+_STEADY = {"flow_regime": "steady_state", "pressure_reference": "boundary", "phase": "single_phase_oil",
+           "geometry": "radial"}
 _TEST = "J = 0.7 STB/day/psi\npe = 3000 psi\npwf = 2200 psi\n"
 
 EXAMPLES = (
@@ -70,6 +73,7 @@ EXAMPLES = (
             _WELL.replace("k = 50 md", "k = 500000 md") + "S = 2\n", _STEADY),
     Example("Rate from a productivity index", "q", _TEST),
     Example("Flowing pressure below the bubble point", "q", _TEST + "Pb = 2500 psi\n"),
+    Example("Same values, but a gas well", "q", _TEST, {"phase": "gas"}),
 )
 
 

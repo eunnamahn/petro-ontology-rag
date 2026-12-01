@@ -255,7 +255,8 @@ def check_applicability(eq_id: EquationId, inputs: Inputs = None,
                 "failures": [{"code": "UNKNOWN_EQUATION", "symbol": None, "message": NOT_IN_CATALOG}]}
     vr = validate(spec, _inputs(inputs), _ctx(context))
     return {"eq_id": eq_id, "passed": vr.passed, "failures": _failures(vr.failures),
-            "cautions": [c.message for c in vr.cautions], "conversions": vr.conversion_log}
+            "cautions": [c.message for c in vr.cautions], "conversions": vr.conversion_log,
+            "assumed_situation": vr.assumed_situation}
 
 
 @_guarded
@@ -275,6 +276,7 @@ def compute(eq_id: EquationId, inputs: Inputs = None, context: Context = None) -
         "eq_id": eq_id, "status": out.status, "value": out.value, "unit": out.unit,
         "failures": _failures(out.validation.failures),
         "cautions": [c.message for c in out.validation.cautions],
+        "assumed_situation": out.validation.assumed_situation,
         "log": out.log, "source": _source(eq_id),
     }
 
@@ -294,7 +296,11 @@ def solve(target: Target, inputs: Inputs = None, context: Context = None,
     reply, eq_id = answer(target, stated, ctx, policy)
     status = "computed" if reply.answer_value is not None else \
         "needs_input" if reply.question_back else "refused"
-    assumed_situation = select(target, stated, ctx, policy).assumed_axes if status == "computed" else {}
+    assumed_situation: dict[str, str] = {}
+    if status == "computed":  # declared defaults that chose the equation, and scope premises it relied on
+        sel = select(target, stated, ctx, policy)
+        premises = validate(CATALOG[eq_id], sel.inputs, QueryContext(**sel.context)).assumed_situation
+        assumed_situation = {**sel.assumed_axes, **premises}
     return {
         "status": status, "policy": policy, "value": reply.answer_value, "unit": reply.answer_unit,
         "equation": eq_id, "flow_regime": reply.flow_regime,

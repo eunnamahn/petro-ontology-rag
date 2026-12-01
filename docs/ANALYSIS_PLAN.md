@@ -94,6 +94,18 @@ refusing an unstated skin factor. Two policies are run:
   and states them in the answer. Each declared default is an admissible assumption of the rule
   table (section 4.1); a test checks this, and P never reads an item's label.
 
+**Scope premises of P.** The catalog is written for single-phase oil in radial flow (rule table,
+section 3). A question that states neither the phase nor the geometry is read inside that scope
+under both policies: the ontology declares the two readings as scope premises with their sources,
+and P states them in its answer. A stated situation that differs (a gas well, a pressure below a
+stated bubble point, linear flow) is never read over. The labels already assume this reading, and
+stating the scope is not scored for any arm. A required axis that no premise covers and the
+question leaves open is never taken as met: P asks for it, or P-declare applies a declared default
+and says so. A premise cannot repair an extraction that misses a stated fact: a gas well whose
+phase the extraction returns as unknown is computed with the oil equation, now with the reading
+stated. Such a run is an invalid execution of P like any other, and it shows in the extraction
+fidelity of section 5 as a missed situation.
+
 ## 3. Benchmark sets
 
 | Set | Role | Gold |
@@ -414,6 +426,154 @@ hypothesis.
   audited against the original reports. The error of a correlation against one laboratory value
   is not the cost of a field decision.
 
+### 10.1a Deviation: Bo analysed on every row (1 Dec 2026)
+
+`scripts/bo_range_check.py` was run on all rows of the collection, the Pakistan sheet included,
+before the 20/80 split above was drawn. The 80% subset is therefore no longer unseen for Bo, and
+the Bo results can only be reported as exploratory. Further differences from section 10.1: rows
+were de-duplicated on raw values rounded to six digits (4 removed, not 11); intervals resample the
+source studies (sheets) rather than rows; five correlations were evaluated, not Standing alone;
+ranges are from secondary sources pending the source check. Result, for the record: outside-range
+median errors were 0.0 to 1.3 percentage points above inside-range ones for Standing, Glasø,
+Al-Marhoun and Petrosky-Farshad, and no non-physical value occurred; Vasquez-Beggs was 2.8% inside
+and 11.2% outside, mostly rows of the Pakistan sheet, whose inside-range error is already 9.5%.
+The bubble-point analysis below has not looked at any bubble-point value, and the split is kept
+for it.
+
+### 10.1b Bubble-point pressure: when a limit becomes a refusal (fixed 1 Dec 2026)
+
+Written after the Bo results above and before any bubble-point value has been transcribed or
+read. Approved by the author without changes on 1 Dec 2026 and committed on the author's
+instruction, before transcription starts. At that point the two theses (Labedi 1982; Owolabi
+1984) had been opened only to locate their data tables (list of tables, appendix titles); no
+value in them had been read.
+
+- **Data.** Bubble-point pressures from the source studies named on the sheets of the collection,
+  theses first (Labedi 1982; Owolabi 1984), journal and conference papers next. Theses are
+  transcribed by Claude from the page images; SPE papers are transcribed by the author by hand, as
+  SPE works are not given to AI tools. A transcribed row is matched to a row of the collection on
+  the other columns (Rs, oil and gas gravity, temperature, Bo); a row that does not match within
+  rounding is left out and counted. Every bubble-point value transcribed by Claude is checked:
+  either by a check column of the source table (Labedi Table C-1 prints Pb times separator gas
+  gravity) or by the author against the original page (Labedi Table C-3 and Owolabi Tables 2 and 9,
+  116 values). The other columns are checked by the match to the collection; values that differ
+  from it or cannot be read are listed and checked by the author. The paper reports the number of
+  values corrected by these checks.
+- **Cleaning and split.** As in section 10.1: identical rows kept once; the Pakistan sheet
+  reported separately; the same seeded 20% design subset, stratified by sheet, for writing the
+  code; the 80% subset analysed once, after the tag.
+- **Correlations.** Standing, Vasquez-Beggs (gas gravity uncorrected when the separator is not
+  given), Glasø, Al-Marhoun (1988), Petrosky-Farshad and Valkó-McCain. A sheet that is the
+  correlation's own development data is left out of that correlation's primary analysis.
+- **Limits checked.** The published development ranges of the inputs a calculator has before it
+  computes (temperature, Rs, oil gravity, gas gravity), from the rule table after the source
+  check. Each limit is analysed on its own (rows outside that limit only) and together (outside
+  any limit). Where sources give different ranges, both are run and the narrower is primary.
+- **Measures.** Absolute relative error against the measured bubble point; signed error; and the
+  share of non-physical values (not finite, or at or below 14.7 psia, or clamped to it by an
+  implementation).
+- **Inference.** Medians and 90th percentiles with 95% intervals from a bootstrap that resamples
+  source studies. The same comparison inside each source study with at least 5 rows on each side.
+  Groups of fewer than 30 rows get no call.
+- **Decision for each limit.**
+  1. *Refuse* (hard limit, items outside it labelled `ABSTAIN`) if rows outside the limit give a
+     non-physical value, or if all three hold: the interval of the difference in medians lies
+     above zero; the lower end of the interval of the outside median is above the inside 90th
+     percentile; and the outside median is higher inside most of the source studies that have
+     both kinds of row.
+  2. *Warn* (soft limit, `COMPUTE_WITH_WARNING`) otherwise, including undecided and contradicted
+     limits and groups too small for a call.
+  3. The outcome is reported whichever it is, with the counts by limit and by source study. If no
+     limit is a refusal, the paper says that the published ranges of these correlations are, on
+     these data, grounds for a warning and not for a refusal, and the hard rules of the rule table
+     rest on state conditions (phase, fluid type) alone.
+- **Sensitivity.** With the Pakistan sheet; with own development data; alternative ranges; with
+  rows whose transcription was not double-checked left out.
+- **Why this rule.** Inside-range errors of bubble-point correlations are already of the order of
+  10% (McCain et al. 1998), so a small rise in the mean does not make a number indefensible. A
+  refusal is reserved for values that leave the inside error distribution, or are not physical.
+  The rule was written after seeing the Bo results, which is stated in the paper.
+
+### 10.1c What the Africa and Alaska sheets are (found during transcription, 1 Dec 2026)
+
+Bubble-point pressures were transcribed from the two theses after 10.1b was fixed: Labedi (1982)
+Table C-1 (247 rows, PDF pages 427-436) and Table C-3 (92 rows, pages 450-453), and Owolabi (1984)
+Tables 2 and 9 (27 rows, pages 38 and 82). Every transcribed row matched its row of the collection
+on the other columns, except one oil gravity and four gas gravities that are illegible in the scan
+or differ from the collection (listed for the author's check). Table C-1 carries its own check
+column (Pb times separator gas gravity), which agreed on all 247 rows. No correlation has been
+evaluated on these values.
+
+- **Africa sheet, rows 1-247** are Labedi's Table C-1/C-2: one row per separator test, not per oil.
+  "Rs" there is the first-stage separator gas-oil ratio and "gas gravity" the separator gas
+  gravity; Bo is the flash formation volume factor. About 92 oils appear, most of them two to five
+  times.
+- **Africa sheet, rows 248-339** are Table C-3, "Standing's variables": one row per oil, with the
+  total gas-oil ratio and total gas gravity. Many of these oils are also among rows 1-247.
+- **Alaska sheet**: Owolabi's Table 2 (Cook Inlet, 7 oils) and Table 9 (North Slope, 17 oils), one
+  row per oil. Three North Slope oils without gas gravity are not in the collection.
+- **Inconsistency in the source**: Table C-3 row 17 gives 227 degF and Table C-1 row 51 gives
+  277 degF for the oil with Pb 1705 psia.
+
+Consequences:
+
+1. The Bo results of 10.1a used separator-stage inputs for rows 1-247 of the Africa sheet, where
+   the correlations expect total Rs, and counted the same oils several times. Those results are
+   to be read with that in mind; the row counts and intervals overstate the evidence.
+2. **Approved by the author on 1 Dec 2026, before any correlation was evaluated on the
+   bubble-point values:** for both Bo and Pb, the unit is one oil. From the Africa sheet only rows
+   248-339 (Table C-3) enter the primary analysis; rows 1-247 are reported as a separate
+   sensitivity analysis. Resampling for intervals is by source study and, inside a study, by oil.
+   This changes 10.1b's data definition after the values were transcribed but before any analysis,
+   and it follows from the definition of the correlations' inputs, not from results.
+
+### 10.1d Outcome of the transcription check, and the design subset (1 Dec 2026)
+
+**Check.** The author compared the 116 bubble-point values without a check column (Labedi Table
+C-3, 92; Owolabi Tables 2 and 9, 24) and the oil gravity of Labedi Table C-1 row 156 with the
+original pages: all 117 agreed. The 247 values of Table C-1 agreed with its check column. **No
+bubble-point value was corrected (0 of 363).**
+
+The five values flagged for the other columns were settled as follows. Labedi Table C-3 prints,
+beside each row, a bubble point calculated from the row's inputs by the thesis's own fit in
+Standing's variables. Fitted on the 88 rows without a flag, ln of that column is exactly linear in
+ln Rp, ln gas gravity, oil gravity and temperature (residuals below 0.001%). Solving it for the
+four illegible gas gravities gives 1.009, 0.942, 0.889 and 1.228 (rows 28, 51, 64, 77); with them,
+all 92 rows reproduce the printed column, which also confirms the transcribed Rp, gas gravity, oil
+gravity and temperature of every row of the table. Two of the four differ from the collection
+(rows 51 and 64: 0.842 and 0.899 there). Table C-1 row 156 reads 36.0 degAPI, as do the other rows
+of the same oil; the collection has 26.0. **Three values of the collection are corrected**
+(`CORRECTIONS` in `scripts/pb_range_check.py`); no transcribed value of another column was used
+uncorrected. The calculated column was not compared with the measured bubble points.
+
+The oil of Table C-3 row 17 has 227 degF there and 277 degF in Table C-1 row 51; the thesis's own
+calculated value for row 17 uses 227 degF. As recommended in the check list, and not objected to by
+the author, this oil is left out of the primary analysis and kept in the sensitivity analysis.
+
+**Oils.** An oil is identified by source study, measured bubble point and temperature, with the
+one alias above. Rows of Table C-3 that share both are taken as samples of one oil (four groups,
+11 rows). This gives 84 oils in the primary rows of the Africa sheet (91 rows), 24 in the Alaska
+sheet, and 33 more that appear only in Table C-1.
+
+**Design subset.** Oils are ordered by SHA-256 of seed, sheet and oil, inside strata of sheet by
+"has a primary row", and the first round(0.2 n) of each stratum form the design subset (seed
+20261201): 17 of 84 primary Labedi oils, 5 of 24 Owolabi oils, 7 of 33 Table C-1-only oils. Every
+row of an oil, in either table, goes with the oil. The sheets transcribed by the author later get
+their own strata, so their assignment does not move the ones above. `scripts/pb_range_check.py`
+refuses to analyse the evaluation subset until the tag `analysis-plan-v2` exists.
+
+**Design-subset run, to write the code.** On the design subset (23 primary rows, 22 oils) every
+group is below 30 rows and gets no call, except where an outside row gives a non-physical value
+(Petrosky-Farshad, rows below its Rs range). Decided by the author on 1 Dec 2026, before the tag:
+"rows outside that limit only" means rows outside that limit and inside every other limit of the
+correlation (primary); rows outside that limit whatever the others are a sensitivity analysis.
+Reason: the call is about one limit, and a row outside two limits cannot tell which of them caused
+its error; rows outside several limits are covered by the "outside any limit" group. Also
+decided: Valko-McCain is defined with separator gas gravity; Table C-3 and Owolabi give total gas
+gravity, which is used in its place and stated as a limitation (total gas gravity tends to exceed
+the separator value, which would bias this correlation's bubble point low). No source in hand gives
+both the separator gas gravity and the total gas-oil ratio. Ranges are still the secondary-source values pending the source check (A1).
+
 ### 10.2 Uncertainty intervals (exploratory)
 
 Propagating correlation error and input uncertainty by Monte Carlo (formerly H7) is exploratory.
@@ -439,6 +599,14 @@ coverage; the data used to set the error model are not used to score it.
 | 30 Nov 2026 | The text given to B3 is completed. Besides its applicability row, each card now lists every condition that P checks for that equation, written out from the table the validator runs. Until now the cards of the two drawdown equations did not say that they are for single-phase oil, and no card stated the physical checks or what a pressure below the bubble point means, so B3 had been given fewer conditions than P checked | no new model run; nothing new seen. Replies of B3 stored before this change were produced with the shorter cards and are not compared with later ones |
 | 30 Nov 2026 | P refuses a value or a result that is not a finite number (NaN, infinity, an overflow). Until now such a value passed every comparison and came back as a computed number. The check concerns the code path and not the question, so the cards get no sentence for it. Found while exposing the same checks as tools to outside callers | the development rerun of the same day (six arms, two models). None of the 954 stored extractions of P and P-declare contains such a value, so no stored outcome changes |
 | 30 Nov 2026 | A unit string that the unit library cannot parse at all (for example "10^3 m3/d") made the validator raise an error, so such a run would have been recorded as failed. It is now a unit mismatch, like any other unit that cannot be used. No new condition: the cards already say that a value needs a unit of the right kind | no new model run. Replaying the 954 stored extractions of P and P-declare through the changed code gives the same outcome for every run |
+| 1 Dec 2026 | A check that cannot be made now fails instead of passing. (1) "Unknown" on a situation axis no longer meets an equation's requirement. An open phase or geometry is read as the scope of the catalog (single-phase oil, radial flow; rule table section 3), declared in the ontology as a scope premise with a source, applied under both policies and stated in the answer; stating the scope is not scored for any arm. An open axis that no premise covers fails with SITUATION_NOT_STATED, reported when nothing stated has failed. Until now an open phase or geometry passed silently: P-declare computed a gas-well item with the oil equation without saying what it assumed, and a P-ask run with the flow regime stated would have done the same. (2) Two different values for one quantity are refused (rule S4) instead of the last one being used; statements whose rounding intervals overlap ("3000 psi (20.7 MPa)") are one value. (3) A bubble-point pressure, or a pressure compared with it, whose unit cannot be read leaves the phase undecided and is refused, instead of the phase check being skipped; a bubble point with no pressure to compare decides nothing. (4) A refusal because the stated situation is outside every equation names what each candidate requires. The cards for B3 get the matching sentences (one value per quantity, the scope premise, the stated situation, the undecided phase), generated from the same table, so the stored B3 runs were made with the earlier cards. Found by re-reading the demo screen and an AI-written mock review of report version 4. Still open: a guard against an extraction that misses a stated fact | no new model run. Replaying the 954 stored extractions of P and P-declare through the changed code and scoring them again gives the same outcome and the same verdict for every run (`scripts/replay_extractions.py`). Of the 451 runs that return a value, 105 rest on the phase premise and 18 on the geometry premise, and their answers now state it. B3 has not been rerun with the new cards |
+| 1 Dec 2026 | Section 10.1a (deviation: Bo analysed on every row) and 10.1b (draft decision rule for bubble-point limits) added | Bo errors of five correlations on all 892 rows; no bubble-point value |
+| 1 Dec 2026 | Section 10.1b fixed without changes, approved by the author | Bo errors of five correlations on all 892 rows; table locations in the two theses; no bubble-point value |
+| 1 Dec 2026 | 10.1b, Data: theses transcribed by Claude and checked by the author on a seeded 10% (was: transcribed by the author); approved by the author | as the row above; no bubble-point value |
+| 1 Dec 2026 | Section 10.1c added: composition of the Africa and Alaska sheets; proposal to analyse one row per oil | bubble-point values of the two theses transcribed and matched to the collection; no correlation evaluated on them |
+| 1 Dec 2026 | 10.1b, Data: the seeded 10% check replaced by a check of every transcribed bubble-point value (check column of Table C-1, or the author for the 116 values without one); approved by the author | bubble-point values transcribed; no correlation evaluated on them |
+| 1 Dec 2026 | 10.1c, consequence 2 (one row per oil; Africa rows 248-339 primary) approved by the author | bubble-point values transcribed; no correlation evaluated on them |
+| 1 Dec 2026 | Section 10.1d: outcome of the check (0 of 363 bubble points corrected; 3 values of the collection corrected), definition of an oil, the seeded design subset; the author decided that a single-limit group holds rows outside that limit only (others as sensitivity) and that Valko-McCain takes total gas gravity | bubble-point values checked; the calculated column of Labedi Table C-3 used to settle illegible inputs; correlations run on the design subset only (23 rows) |
 
 Faults found on the development set, which motivated this version:
 

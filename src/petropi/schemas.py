@@ -18,6 +18,11 @@ class FailureCode(StrEnum):
     ASSUMPTION_VIOLATED = "ASSUMPTION_VIOLATED"  # question context contradicts equation assumptions
     UNKNOWN_EQUATION = "UNKNOWN_EQUATION"
     NO_APPLICABLE_EQUATION = "NO_APPLICABLE_EQUATION"  # question is outside every equation in the ontology
+    # The equation requires a situation (flow regime, phase, geometry, pressure reference) that the
+    # question does not state and that no scope premise of the ontology covers. "Unknown" never
+    # counts as meeting a requirement.
+    SITUATION_NOT_STATED = "SITUATION_NOT_STATED"
+    CONFLICTING_INPUT = "CONFLICTING_INPUT"  # two different values for the same quantity (rule S4)
 
 
 class VariableSpec(BaseModel):
@@ -66,6 +71,10 @@ class DefaultAssumption(BaseModel):
     value: float | None = None  # in the variable's canonical unit
     axis: str | None = None
     axis_value: str | None = None
+    # A scope premise is not a choice among equations but the scope the whole catalog is written for
+    # (label_rules.md, section 3): a question that leaves the axis open is read inside that scope
+    # under every policy, and the answer discloses it. Only situations can be premises.
+    premise: bool = False
 
 
 class ExtractedInput(BaseModel):
@@ -100,6 +109,9 @@ class ValidationResult(BaseModel):
     cautions: list[Caution] = Field(default_factory=list)  # never make `passed` False
     converted: dict[str, float] = Field(default_factory=dict)  # canonical-unit magnitudes
     conversion_log: list[str] = Field(default_factory=list)
+    # Axes the question left open that a scope premise filled: axis -> "label (source)". The answer
+    # has to disclose each one.
+    assumed_situation: dict[str, str] = Field(default_factory=dict)
 
 
 class Outcome(BaseModel):

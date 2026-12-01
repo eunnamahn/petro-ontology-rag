@@ -77,5 +77,6 @@ def load_defaults(store: OntologyStore) -> list[DefaultAssumption]:
             source=str(g.value(src, RDFS.label)) if src is not None else "",
             symbol=str(g.value(var, PETRO.symbol)) if var is not None else None,
             value=float(g.value(d, PETRO.defaultValue)) if var is not None else None,
-            axis=axis, axis_value=axis_value))
+            axis=axis, axis_value=axis_value,
+            premise=bool(getattr(g.value(d, PETRO.scopePremise), "toPython", lambda: False)())))
     return out

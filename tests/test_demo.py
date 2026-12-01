@@ -392,7 +392,9 @@ def test_the_address_can_name_an_example_and_the_setting(screen):
     app = screen(example="3", policy="declare")
     assert values_of(app.metric) == [f"{J_ALL} STB/day/psi"]
     assumed = [i for i in values_of(app.info) if i.startswith("Assumed")]
-    assert len(assumed) == 2 and any("steady-state flow" in a for a in assumed)
+    # two declared defaults, and the two scope premises that the example leaves open
+    assert len(assumed) == 4 and any("steady-state flow" in a for a in assumed)
+    assert any("single-phase oil (the scope of the catalog)" in a for a in assumed)
 
 
 def test_the_equations_view_lists_what_the_ontology_declares(screen):

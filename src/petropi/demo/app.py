@@ -42,7 +42,7 @@ POLICIES = {
     "declare": "Use the declared default and say so",
 }
 FAILURE_CODES = re.compile(r"\b(MISSING_VAR|UNIT_MISMATCH|OUT_OF_RANGE|NONPHYSICAL|ASSUMPTION_VIOLATED|"
-                           r"UNKNOWN_EQUATION|NO_APPLICABLE_EQUATION)\b")
+                           r"UNKNOWN_EQUATION|NO_APPLICABLE_EQUATION|SITUATION_NOT_STATED|CONFLICTING_INPUT)\b")
 TARGETS = {"J": "J, productivity index", "q": "q, oil rate"}
 HEADLINES = {
     "ASSUMPTION_VIOLATED": "The stated situation is outside what these equations are declared for.",
@@ -50,6 +50,8 @@ HEADLINES = {
     "UNIT_MISMATCH": "A stated unit does not fit its quantity.",
     "NONPHYSICAL": "The stated values are not physically consistent.",
     "MISSING_VAR": "A required value is missing.",
+    "SITUATION_NOT_STATED": "The equation needs a situation that the question does not state.",
+    "CONFLICTING_INPUT": "The same quantity is stated with two different values.",
 }
 QUESTION = ("A vertical oil well drains a radial reservoir under steady-state flow, with the pressure "
             "taken at the outer boundary. k = 50 md, h = 30 ft, mu = 1.2 cp, Bo = 1.25, re = 1000 ft, "
