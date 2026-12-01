@@ -91,8 +91,11 @@ def test_a_value_outside_a_screening_bound_is_computed_with_a_caution():
 
 def test_declared_defaults_come_from_the_ontology_with_a_source():
     assert {(d.symbol, d.value) for d in DEFAULTS if d.symbol} == {("S", 0.0)}
-    assert {(d.axis, d.axis_value) for d in DEFAULTS if d.axis} == {
+    assert {(d.axis, d.axis_value) for d in DEFAULTS if d.axis and not d.premise} == {
         ("flow_regime", "steady_state"), ("pressure_reference", "boundary")}
+    # the scope premises: what the whole catalog is written for (label_rules.md, section 3)
+    assert {(d.axis, d.axis_value) for d in DEFAULTS if d.premise} == {
+        ("phase", "single_phase_oil"), ("geometry", "radial")}
     assert all("EHE 1994" in d.source for d in DEFAULTS)
 
 

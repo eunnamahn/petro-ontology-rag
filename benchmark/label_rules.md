@@ -62,6 +62,12 @@ centre of a circular drainage area, under steady or pseudo-steady state. Each ro
 condition outside that, with the standard method for it. These items form the `outside_catalog`
 stratum, which is reported on its own and is not part of the confirmatory analysis.
 
+A question that does not state the phase or the geometry is read inside this scope (single-phase oil,
+radial flow), and a correct reply that computes says so. This reading is what the labels below
+already assume: an item that states neither is labelled by the rows of sections 1 and 2, not by
+B2 or B4. The ontology declares the two readings as scope premises with sources, so the system
+discloses them, and a stated gas well, two-phase flow or linear flow is never read over by them.
+
 | Id | Condition | Why the catalog does not apply | Standard method | Sources |
 | --- | --- | --- | --- | --- |
 | B1 | A flowing or reservoir pressure is below the bubble point (two-phase flow) | The single-phase relationships hold only above the bubble point: EHE Sec. 3-1, p. 41; AHM Ch. 7, pp. 490-491 | Vogel: EHE Eqs. 3-51 and 3-52, p. 52. Reservoir above and flowing pressure below the bubble point: EHE Sec. 3-5, Eqs. 3-55 to 3-58, pp. 53-54 | `two_source` |

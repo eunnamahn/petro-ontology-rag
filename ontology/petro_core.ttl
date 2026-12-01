@@ -118,6 +118,9 @@ petro:defaultValue a owl:DatatypeProperty, owl:FunctionalProperty ;
 petro:defaultSituation a owl:AnnotationProperty ;
     rdfs:label "default situation"@en ;
     skos:definition "A Situation class assumed when the question does not state that axis."@en .
+petro:scopePremise a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:domain petro:DefaultAssumption ; rdfs:range xsd:boolean ;
+    rdfs:comment "True: the situation is the scope every equation of the catalog is written for, not a choice among equations. A question that leaves the axis open is read inside this scope under every policy, and the answer discloses it."@en .
 
 petro:equationNumber a owl:DatatypeProperty ; rdfs:domain petro:Source ; rdfs:range xsd:string .
 petro:page a owl:DatatypeProperty ; rdfs:domain petro:Source ; rdfs:range xsd:integer .

@@ -3,11 +3,24 @@ import math
 import pytest
 
 from petropi.physics.catalog import CATALOG
-from petropi.physics.executor import run
-from petropi.physics.validator import validate
+from petropi.physics.executor import run as _run
+from petropi.physics.validator import validate as _validate
 from petropi.schemas import ExtractedInput, FailureCode, QueryContext
 
 SS = CATALOG["EQ_PI_RADIAL_SS"]
+# The steady-state boundary-pressure form requires its flow regime and pressure reference to be
+# stated: an open axis is never taken as met. Tests about the other checks state the whole situation
+# unless they pass a context of their own.
+STATED = QueryContext(flow_regime="steady_state", pressure_reference="boundary", phase="single_phase_oil",
+                      geometry="radial")
+
+
+def validate(spec, inputs, ctx=None):
+    return _validate(spec, inputs, STATED if ctx is None and spec.eq_id == SS.eq_id else ctx)
+
+
+def run(eq_id, inputs, ctx=None):
+    return _run(eq_id, inputs, STATED if ctx is None and eq_id == SS.eq_id else ctx)
 FIELD = {"k": (50, "md"), "h": (30, "ft"), "mu": (1.2, "cP"), "Bo": (1.25, "RB/STB"),
          "re": (1000, "ft"), "rw": (0.354, "ft"), "S": (2, "")}
 
@@ -57,8 +70,40 @@ def test_assumption_violations(ctx):
     assert FailureCode.ASSUMPTION_VIOLATED in codes(validate(SS, inputs(), ctx))
 
 
-def test_unknown_context_does_not_block():
-    assert validate(SS, inputs(), QueryContext()).passed
+def test_an_unstated_regime_or_pressure_reference_is_not_taken_as_met():
+    vr = validate(SS, inputs(), QueryContext())
+    assert not vr.passed
+    assert {f.symbol for f in vr.failures} == {"flow_regime", "pressure_reference"}
+    assert codes(vr) == {FailureCode.SITUATION_NOT_STATED}
+
+
+def test_an_open_phase_and_geometry_are_read_as_the_catalog_scope_and_disclosed():
+    vr = validate(SS, inputs(), QueryContext(flow_regime="steady_state", pressure_reference="boundary"))
+    assert vr.passed
+    assert set(vr.assumed_situation) == {"phase", "geometry"}
+    assert "single-phase oil" in vr.assumed_situation["phase"] and "EHE 1994" in vr.assumed_situation["phase"]
+    stated = validate(SS, inputs())  # the whole situation stated: nothing is assumed
+    assert stated.passed and not stated.assumed_situation
+
+
+def test_a_stated_gas_well_is_not_read_over_by_the_scope_premise():
+    vr = validate(SS, inputs(), STATED.model_copy(update={"phase": "gas"}))
+    assert not vr.passed and codes(vr) == {FailureCode.ASSUMPTION_VIOLATED} and not vr.assumed_situation
+
+
+def test_an_unstated_situation_is_reported_only_when_nothing_stated_failed():
+    vr = validate(SS, inputs(S=(None, "")), QueryContext())
+    assert codes(vr) == {FailureCode.MISSING_VAR}  # what to ask for first, not a second reason
+
+
+def test_two_different_values_for_one_quantity_are_refused():
+    vr = validate(SS, inputs() + [ExtractedInput(symbol="k", value=80, unit="md")])
+    assert not vr.passed and codes(vr) == {FailureCode.CONFLICTING_INPUT}
+    assert "50 md, 80 md" in vr.failures[0].message
+
+
+def test_the_same_value_in_another_unit_is_not_a_conflict():
+    assert validate(SS, inputs() + [ExtractedInput(symbol="h", value=9.144, unit="m")]).passed
 
 
 def test_all_failures_reported_at_once():
@@ -139,12 +184,16 @@ def test_text_that_is_not_a_unit_is_a_unit_mismatch_not_a_crash(unit):
     assert [(f.code, f.symbol) for f in out.validation.failures] == [(FailureCode.UNIT_MISMATCH, "k")]
 
 
-def test_a_bubble_point_with_an_unreadable_unit_does_not_crash_the_phase_check():
+@pytest.mark.parametrize("pb_unit", ["10^3 psi", "ft", "psx"])
+def test_a_bubble_point_with_an_unreadable_unit_leaves_the_phase_undecided_and_refuses(pb_unit):
     base = [ExtractedInput(symbol="J", value=1.8, unit="STB/day/psi"),
             ExtractedInput(symbol="pe", value=3200, unit="psi"),
             ExtractedInput(symbol="pwf", value=1900, unit="psi")]
-    out = run("EQ_RATE_FROM_PI", base + [ExtractedInput(symbol="Pb", value=2400, unit="10^3 psi")])
-    assert out.status == "computed"  # as before for a unit of the wrong kind: the value cannot be compared
+    out = run("EQ_RATE_FROM_PI", base + [ExtractedInput(symbol="Pb", value=2400, unit=pb_unit)])
+    # the phase check cannot be made, so it fails: no number, and no scope premise read over it
+    assert out.status == "abstained" and out.value is None
+    assert [(f.code, f.symbol) for f in out.validation.failures] == [(FailureCode.UNIT_MISMATCH, "Pb")]
+    assert not out.validation.assumed_situation
 
 
 def test_a_result_that_is_not_a_finite_number_is_refused():

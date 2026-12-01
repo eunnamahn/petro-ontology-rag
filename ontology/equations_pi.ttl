@@ -133,6 +133,16 @@ petro:J a petro:Variable, owl:NamedIndividual ;
     skos:prefLabel "productivity index"@en, "생산지수"@ko ;
     skos:altLabel "PI"@en, "J"@en, "생산성 지수"@ko, "생산성지수"@ko .
 
+petro:SRC_EHE1994_EQ2_1 a petro:Source ;
+    rdfs:label "EHE 1994, Sec. 2-2, Eq. (2-1), p. 17: Darcy's law in radial coordinates"@en ;
+    dcterms:isPartOf petro:SRC_EHE1994 ; petro:equationNumber "2-1" ; petro:page 17 ;
+    petro:verificationStatus "tool_read" .
+
+petro:SRC_EHE1994_SEC3_1 a petro:Source ;
+    rdfs:label "EHE 1994, Sec. 3-1, p. 41: the single-phase relationships hold above the bubble point"@en ;
+    dcterms:isPartOf petro:SRC_EHE1994 ; petro:page 41 ;
+    petro:verificationStatus "tool_read" .
+
 ### Default assumptions ------------------------------------------------------
 # Applied only by the P-declare policy, and always stated in the answer. Each is an admissible
 # assumption of benchmark/label_rules.md, section 4 (tests/test_label_rules.py checks this).
@@ -151,6 +161,22 @@ petro:DEFAULT_BOUNDARY_PRESSURE a petro:DefaultAssumption, owl:NamedIndividual ;
     rdfs:label "pressure at the outer boundary"@en, "외부 경계압력 기준"@ko ;
     petro:defaultSituation petro:BoundaryPressure ;
     prov:wasDerivedFrom petro:SRC_EHE1994_EQ2_19 .
+
+### Scope premises -----------------------------------------------------------
+# The catalog is written for single-phase oil in radial flow (benchmark/label_rules.md, section 3).
+# A question that does not state the phase or the geometry is read inside that scope under every
+# policy, and the answer says so. A stated gas well, two-phase flow (also derived from a pressure
+# below Pb) or linear flow contradicts the premise and is refused as before.
+
+petro:PREMISE_SINGLE_PHASE_OIL a petro:DefaultAssumption, owl:NamedIndividual ;
+    rdfs:label "single-phase oil (the scope of the catalog)"@en, "단상 오일 (카탈로그의 범위)"@ko ;
+    petro:defaultSituation petro:SinglePhaseOil ; petro:scopePremise true ;
+    prov:wasDerivedFrom petro:SRC_EHE1994_SEC3_1 .
+
+petro:PREMISE_RADIAL a petro:DefaultAssumption, owl:NamedIndividual ;
+    rdfs:label "radial flow (the scope of the catalog)"@en, "방사형 유동 (카탈로그의 범위)"@ko ;
+    petro:defaultSituation petro:RadialGeometry ; petro:scopePremise true ;
+    prov:wasDerivedFrom petro:SRC_EHE1994_EQ2_1 .
 
 ### Equations ---------------------------------------------------------------
 # Field-unit constant written as 141.2 as in the cited source (1/141.2 = 0.0070822).

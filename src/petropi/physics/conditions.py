@@ -17,6 +17,7 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from petropi.physics.catalog import PREMISES
 from petropi.schemas import EquationSpec
 
 Values = dict[str, float]
@@ -77,7 +78,8 @@ SITUATION: dict[tuple[str, str], str] = {
     ("phase", "single_phase_oil"):
         "The well produces single-phase oil. The equation is not for a gas well, and if a "
         "bubble-point pressure is given, neither the reservoir pressure nor the flowing pressure may "
-        "be below it: below the bubble point flow is two-phase.",
+        "be below it: below the bubble point flow is two-phase. If a bubble-point pressure is given "
+        "but a pressure unit cannot be read, the phase cannot be checked and the equation is not used.",
     ("geometry", "radial"): "Flow is radial. The equation is not for linear flow.",
     ("pressure_reference", "boundary"):
         "The drawdown is measured from the pressure at the outer boundary.",
@@ -91,6 +93,13 @@ UNITS = ("Every value has a unit of the right kind. A value in another unit of t
          "to the unit listed; a unit of the wrong kind means the value cannot be used.")
 POSITIVE = "These inputs are positive: {inputs}."
 SAME_BASIS = "Pressures that are subtracted are on the same basis: both gauge or both absolute."
+ONE_VALUE = ("Each quantity has one value. A question that gives two different values for the same "
+             "quantity contradicts itself, and the equation is not used.")
+# A scope premise as a sentence: what an open axis is read as, and that the answer says so.
+PREMISE = ("If the question does not state the {axis}, it is read as {value}, the scope these equations "
+           "are written for, and the answer says so. A stated situation that differs is not read over.")
+STATED = ("The {axis} has to be stated in the question (or an admissible assumption disclosed in the "
+          "answer): it is not taken as met when the question is silent.")
 
 
 @dataclass(frozen=True)
@@ -115,9 +124,15 @@ def conditions_for(spec: EquationSpec) -> list[Condition]:
     required = sorted((v.symbol for v in spec.variables if v.required),
                       key=lambda s: _ORDER.index(s) if s in _ORDER else len(_ORDER))
     out = [Condition("S1", INPUTS_STATED.format(inputs=_named(spec, required))), Condition(None, UNITS)]
+    out.append(Condition("S4", ONE_VALUE))
     for axis, value in spec.assumptions.model_dump().items():
         if value != "unknown":
             out.append(Condition(None, SITUATION[(axis, value)]))
+            words = axis.replace("_", " ")
+            if (axis, value) in PREMISES:
+                out.append(Condition(None, PREMISE.format(axis=words, value=value.replace("_", " "))))
+            else:
+                out.append(Condition("S3", STATED.format(axis=words)))
     checks = physical_checks_for(spec)
     positive = [c.symbol for c in checks if not c.text]
     if positive:
