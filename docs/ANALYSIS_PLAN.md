@@ -491,6 +491,39 @@ value in them had been read.
   refusal is reserved for values that leave the inside error distribution, or are not physical.
   The rule was written after seeing the Bo results, which is stated in the paper.
 
+### 10.1c What the Africa and Alaska sheets are (found during transcription, 1 Dec 2026)
+
+Bubble-point pressures were transcribed from the two theses after 10.1b was fixed: Labedi (1982)
+Table C-1 (247 rows, PDF pages 427-436) and Table C-3 (92 rows, pages 450-453), and Owolabi (1984)
+Tables 2 and 9 (27 rows, pages 38 and 82). Every transcribed row matched its row of the collection
+on the other columns, except one oil gravity and four gas gravities that are illegible in the scan
+or differ from the collection (listed for the author's check). Table C-1 carries its own check
+column (Pb times separator gas gravity), which agreed on all 247 rows. No correlation has been
+evaluated on these values.
+
+- **Africa sheet, rows 1-247** are Labedi's Table C-1/C-2: one row per separator test, not per oil.
+  "Rs" there is the first-stage separator gas-oil ratio and "gas gravity" the separator gas
+  gravity; Bo is the flash formation volume factor. About 92 oils appear, most of them two to five
+  times.
+- **Africa sheet, rows 248-339** are Table C-3, "Standing's variables": one row per oil, with the
+  total gas-oil ratio and total gas gravity. Many of these oils are also among rows 1-247.
+- **Alaska sheet**: Owolabi's Table 2 (Cook Inlet, 7 oils) and Table 9 (North Slope, 17 oils), one
+  row per oil. Three North Slope oils without gas gravity are not in the collection.
+- **Inconsistency in the source**: Table C-3 row 17 gives 227 degF and Table C-1 row 51 gives
+  277 degF for the oil with Pb 1705 psia.
+
+Consequences:
+
+1. The Bo results of 10.1a used separator-stage inputs for rows 1-247 of the Africa sheet, where
+   the correlations expect total Rs, and counted the same oils several times. Those results are
+   to be read with that in mind; the row counts and intervals overstate the evidence.
+2. **Proposed (to be approved by the author before any correlation is evaluated on the
+   bubble-point values):** for both Bo and Pb, the unit is one oil. From the Africa sheet only rows
+   248-339 (Table C-3) enter the primary analysis; rows 1-247 are reported as a separate
+   sensitivity analysis. Resampling for intervals is by source study and, inside a study, by oil.
+   This changes 10.1b's data definition after the values were transcribed but before any analysis,
+   and it follows from the definition of the correlations' inputs, not from results.
+
 ### 10.2 Uncertainty intervals (exploratory)
 
 Propagating correlation error and input uncertainty by Monte Carlo (formerly H7) is exploratory.
@@ -520,6 +553,7 @@ coverage; the data used to set the error model are not used to score it.
 | 1 Dec 2026 | Section 10.1a (deviation: Bo analysed on every row) and 10.1b (draft decision rule for bubble-point limits) added | Bo errors of five correlations on all 892 rows; no bubble-point value |
 | 1 Dec 2026 | Section 10.1b fixed without changes, approved by the author | Bo errors of five correlations on all 892 rows; table locations in the two theses; no bubble-point value |
 | 1 Dec 2026 | 10.1b, Data: theses transcribed by Claude and checked by the author on a seeded 10% (was: transcribed by the author); approved by the author | as the row above; no bubble-point value |
+| 1 Dec 2026 | Section 10.1c added: composition of the Africa and Alaska sheets; proposal to analyse one row per oil | bubble-point values of the two theses transcribed and matched to the collection; no correlation evaluated on them |
 
 Faults found on the development set, which motivated this version:
 
