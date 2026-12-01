@@ -218,12 +218,15 @@ def test_the_choice_of_equation_is_shown_for_a_computed_value_too(screen):
                for c in values_of(app.caption))
 
 
-def test_when_several_equations_pass_the_screen_says_the_answer_depends_on_what_is_open(screen):
+def test_an_unstated_situation_is_not_read_as_passing(screen):
     app = screen()
     check(app.selectbox(key="example").select("Flow regime and pressure reference not stated").run())
     (table,) = values_of(app.table)
-    assert sum(v.startswith("passes") for v in table["With what is stated"]) == 4
-    assert any("and 4 pass. More than one passes" in c for c in values_of(app.caption))
+    verdicts = table["With what is stated"].to_dict()
+    assert not any(v.startswith("passes") for v in verdicts.values())
+    assert verdicts["EQ_PI_RADIAL_SS"] == ("requires flow regime = steady state, which the question does not "
+                                          "state; requires pressure reference = boundary, which the question "
+                                          "does not state")
     check(app.selectbox(key="example").select("Rate from a productivity index").run())
     assert ("1 equation in the ontology computes this quantity. It is checked against what you stated, "
             "and it passes.") in values_of(app.caption)
@@ -231,7 +234,9 @@ def test_when_several_equations_pass_the_screen_says_the_answer_depends_on_what_
 
 @pytest.mark.parametrize("example,stated,added", [
     ("Skin factor not stated", "missing skin factor (S)", "S = 0"),
-    ("Flow regime and pressure reference not stated", B.PASSES,
+    ("Flow regime and pressure reference not stated",
+     "requires flow regime = steady state, which the question does not state; requires pressure "
+     "reference = boundary, which the question does not state",
      "steady-state flow, pressure at the outer boundary"),
 ])
 def test_a_declared_default_is_named_where_the_equation_was_chosen(screen, example, stated, added):

@@ -140,7 +140,10 @@ def decision(call: dict[str, Any], result: dict[str, Any] | None = None) -> dict
     used = result.get("equation") if result.get("status") == "computed" else None
     assumed = [{"symbol": item["symbol"], "value": item["value"], "unit": item["unit"]}
                for item in result.get("assumed_inputs") or []]
-    situation = result.get("assumed_situation") or {}
+    # declared defaults that chose the equation (flow regime, pressure reference); the scope premises
+    # (phase, geometry) are filled by check_applicability itself and are not added here
+    situation = {axis: text for axis, text in (result.get("assumed_situation") or {}).items()
+                 if result.get(axis)}
     names = [f"{item['symbol']} = {item['value']:g} {item['unit']}".strip() for item in assumed]
     names += [text.split(" (")[0] for text in situation.values()]
     default = f"the declared default ({', '.join(names)})"
