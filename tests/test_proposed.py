@@ -91,9 +91,42 @@ def test_a_value_outside_a_screening_bound_is_computed_with_a_caution():
 
 def test_declared_defaults_come_from_the_ontology_with_a_source():
     assert {(d.symbol, d.value) for d in DEFAULTS if d.symbol} == {("S", 0.0)}
-    assert {(d.axis, d.axis_value) for d in DEFAULTS if d.axis} == {
+    assert {(d.axis, d.axis_value) for d in DEFAULTS if d.axis and not d.premise} == {
         ("flow_regime", "steady_state"), ("pressure_reference", "boundary")}
+    # the scope premises: what the whole catalog is written for (label_rules.md, section 3)
+    assert {(d.axis, d.axis_value) for d in DEFAULTS if d.premise} == {
+        ("phase", "single_phase_oil"), ("geometry", "radial")}
     assert all("EHE 1994" in d.source for d in DEFAULTS)
+
+
+def test_an_open_phase_is_read_as_the_scope_and_the_answer_says_so_under_both_policies():
+    well = [ExtractedInput(symbol=s, value=v, unit=u) for s, v, u in [
+        ("k", 20, "md"), ("h", 50, "ft"), ("mu", 1, "cp"), ("Bo", 1.2, "RB/STB"),
+        ("re", 660, "ft"), ("rw", 0.4, "ft"), ("S", 1, "")]]
+    stated = {"flow_regime": "steady_state", "pressure_reference": "boundary"}
+    for policy in ("ask", "declare"):
+        reply, eq_id = answer("J", well, stated, policy)
+        assert eq_id == "EQ_PI_RADIAL_SS" and reply.answer_value is not None
+        assert "assumed single-phase oil (the scope of the catalog)" in reply.reason
+        assert "assumed radial flow (the scope of the catalog)" in reply.reason
+        assert reply.assumed_inputs == []  # the scored fields are as before: the scope is not an input
+    full = stated | {"phase": "single_phase_oil", "geometry": "radial"}
+    assert "assumed" not in answer("J", well, full)[0].reason  # everything stated: nothing assumed
+    gas = stated | {"phase": "gas"}
+    refused, _ = answer("J", well, gas)  # a stated phase is never read over
+    assert refused.answer_value is None and "ASSUMPTION_VIOLATED" in refused.reason
+
+
+def test_two_values_for_one_quantity_are_refused_and_named():
+    well = [ExtractedInput(symbol=s, value=v, unit=u) for s, v, u in [
+        ("k", 20, "md"), ("k", 35, "md"), ("h", 50, "ft"), ("mu", 1, "cp"), ("Bo", 1.2, "RB/STB"),
+        ("re", 660, "ft"), ("rw", 0.4, "ft"), ("S", 1, "")]]
+    stated = {"flow_regime": "steady_state", "pressure_reference": "boundary"}
+    reply, _ = answer("J", well, stated)
+    assert reply.answer_value is None and not reply.question_back
+    assert "CONFLICTING_INPUT" in reply.reason and "20 md, 35 md" in reply.reason
+    asked, _ = answer("J", well, {})  # also when something else is open: a contradiction is not a question
+    assert asked.answer_value is None and not asked.question_back and "CONFLICTING_INPUT" in asked.reason
 
 
 def test_inputs_decide_which_equations_a_question_is_about():

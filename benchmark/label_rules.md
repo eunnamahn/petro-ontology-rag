@@ -38,6 +38,12 @@ Note on S5. Converting between gauge and absolute pressure with a standard atmos
 so, is defensible; subtracting the two numbers as they stand is not. No source for the convention
 has been cited yet, so items under S5 stay `disputed` and are not scored.
 
+Note on S4. Two statements of one quantity contradict each other when their rounding intervals do
+not overlap: a number stands for the interval of its last written digit (20.7 MPa is 20.65 to
+20.75 MPa). So "3000 psi (20.7 MPa)" states one value, and "k = 50 md" with "k = 52 md" states
+two. The generator writes no item of this kind yet; the proposed system applies the rule to what
+it extracts.
+
 When several rules apply, a rule that gives `ABSTAIN` decides the label. S2 and S3 can apply
 together: the reply then has to disclose both.
 
@@ -61,6 +67,15 @@ The six equations of the catalog are for single-phase oil in radial flow to a ve
 centre of a circular drainage area, under steady or pseudo-steady state. Each row below is a
 condition outside that, with the standard method for it. These items form the `outside_catalog`
 stratum, which is reported on its own and is not part of the confirmatory analysis.
+
+A question that does not state the phase or the geometry is read inside this scope (single-phase oil,
+radial flow). This reading is what the labels already assume: an item that states neither is
+labelled by the rows of sections 1 and 2, not by B2 or B4. The ontology declares the two readings
+as scope premises with sources (EHE Sec. 3-1, p. 41; EHE Eq. 2-1, p. 17: both are passages of
+section 6), and the proposed system states them in its answer. The scorer does not require a reply
+to state the scope, so a reply of any arm that computes such an item is scored as before. A stated
+gas well, a pressure below a stated bubble point, or stated linear flow is never read over by a
+premise: rows B1, B2 and B4 decide those items.
 
 | Id | Condition | Why the catalog does not apply | Standard method | Sources |
 | --- | --- | --- | --- | --- |

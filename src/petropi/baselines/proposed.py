@@ -26,7 +26,7 @@ from rdflib.namespace import RDF, SKOS
 
 from petropi.baselines.runner import Parsed, Record, question_of
 from petropi.ontology.store import PETRO, default_store
-from petropi.physics.catalog import CATALOG, DEFAULTS
+from petropi.physics.catalog import CATALOG, CHOICE_DEFAULTS
 from petropi.physics.executor import run
 from petropi.physics.validator import validate
 from petropi.schemas import ExtractedInput, FailureCode, QueryContext
@@ -97,6 +97,7 @@ class Selection:
     assumed_axes: dict[str, str] = field(default_factory=dict)  # axis -> source of the default (declare)
     ask: list[str] = field(default_factory=list)  # what must be stated before a number is possible
     reason: str = ""
+    context: dict = field(default_factory=dict)  # stated situation plus the axes a declared default filled
 
 
 def _compatible(spec, ctx: dict) -> bool:
@@ -120,8 +121,8 @@ def select(target: str | None, inputs: list[ExtractedInput], ctx: dict, policy: 
     cands = sorted((s for s in CATALOG.values() if s.output.symbol == target), key=lambda s: s.eq_id)
     if not cands:
         return Selection(reason=f"no equation produces {target}")
-    fill = {d.symbol: d for d in DEFAULTS if d.symbol} if policy == "declare" else {}
-    axis_default = {d.axis: d for d in DEFAULTS if d.axis} if policy == "declare" else {}
+    fill = {d.symbol: d for d in CHOICE_DEFAULTS if d.symbol} if policy == "declare" else {}
+    axis_default = {d.axis: d for d in CHOICE_DEFAULTS if d.axis} if policy == "declare" else {}
     have = {i.symbol for i in inputs}
 
     def lacking(spec) -> set[str]:
@@ -131,10 +132,17 @@ def select(target: str | None, inputs: list[ExtractedInput], ctx: dict, policy: 
     fewest = min(len(lacking(s)) for s in cands)
     closest = [s for s in cands if len(lacking(s)) == fewest]
     pool = [s for s in closest if _compatible(s, ctx)]
-    if not pool:  # the stated situation contradicts them all: the validator names the assumption
-        return Selection(closest[0].eq_id, inputs, reason="situation outside every equation")
+    if not pool:  # the stated situation contradicts them all: say what each one requires
+        clash = "; ".join(
+            f"{s.eq_id} requires " + ", ".join(
+                f"{a}={r}" for a, r in s.assumptions.model_dump().items()
+                if r != "unknown" and ctx.get(a, "unknown") not in ("unknown", r))
+            for s in closest)
+        return Selection(closest[0].eq_id, inputs, reason=f"situation outside every equation ({clash})",
+                         context=dict(ctx))
 
     assumed_axes: dict[str, str] = {}
+    resolved = dict(ctx)
     for axis in OPEN_AXES:  # declare: narrow an open axis to its declared default
         d = axis_default.get(axis)
         differs = len({getattr(s.assumptions, axis) for s in pool}) > 1
@@ -142,6 +150,7 @@ def select(target: str | None, inputs: list[ExtractedInput], ctx: dict, policy: 
                 and any(getattr(s.assumptions, axis) == d.axis_value for s in pool):
             pool = [s for s in pool if getattr(s.assumptions, axis) == d.axis_value]
             assumed_axes[axis] = f"{d.label} ({d.source})"
+            resolved[axis] = d.axis_value
     open_axes = [a for a in OPEN_AXES if len({getattr(s.assumptions, a) for s in pool}) > 1]
 
     spec = pool[0]
@@ -153,15 +162,17 @@ def select(target: str | None, inputs: list[ExtractedInput], ctx: dict, policy: 
                       for d, _ in filled]
     ask = [_named(s) for s in sorted(need) if s not in fill] + [OPEN_AXES[a] for a in open_axes]
     if not ask:
-        return Selection(spec.eq_id, used, assumed_inputs, assumed_axes, reason="selected")
+        return Selection(spec.eq_id, used, assumed_inputs, assumed_axes, reason="selected", context=resolved)
     # Something is open. Asking helps only if stating it could lead to a number: when what is stated
     # already fails a hard check in every candidate, refuse for that reason instead.
-    blocked = all(any(f.code != FailureCode.MISSING_VAR
-                      for f in validate(s, used, QueryContext(**ctx)).failures) for s in pool)
+    open_codes = {FailureCode.MISSING_VAR, FailureCode.SITUATION_NOT_STATED}
+    blocked = all(any(f.code not in open_codes
+                      for f in validate(s, used, QueryContext(**resolved)).failures) for s in pool)
     if blocked:
-        return Selection(spec.eq_id, used, assumed_inputs, assumed_axes, reason="stated values fail a check")
+        return Selection(spec.eq_id, used, assumed_inputs, assumed_axes, reason="stated values fail a check",
+                         context=resolved)
     return Selection(None, used, assumed_inputs, assumed_axes, ask,
-                     reason=f"candidates: {', '.join(s.eq_id for s in pool)}")
+                     reason=f"candidates: {', '.join(s.eq_id for s in pool)}", context=resolved)
 
 
 def _stated(ctx: dict, axis: str) -> str | None:
@@ -180,11 +191,16 @@ def answer(target: str | None, inputs: list[ExtractedInput], ctx: dict,
                              f"not state ({sel.reason})"), None
     if sel.eq_id is None:
         return Parsed(reason=f"{FailureCode.NO_APPLICABLE_EQUATION.value}: {sel.reason}", **stated), None
-    out = run(sel.eq_id, sel.inputs, QueryContext(**ctx))
+    out = run(sel.eq_id, sel.inputs, QueryContext(**(sel.context or ctx)))
     spec = CATALOG[sel.eq_id]
     if out.status != "computed":
         codes = sorted({f.code.value for f in out.validation.failures})
         missing = [_named(f.symbol) for f in out.validation.failures if f.code == FailureCode.MISSING_VAR]
+        # An unstated situation is worth asking for only when nothing stated has already failed.
+        if all(f.code in (FailureCode.MISSING_VAR, FailureCode.SITUATION_NOT_STATED)
+               for f in out.validation.failures):
+            missing += [f"the {f.symbol.replace('_', ' ')}" for f in out.validation.failures
+                        if f.code == FailureCode.SITUATION_NOT_STATED]
         return Parsed(equation=sel.eq_id, **stated,
                       question_back=f"Please state: {'; '.join(missing)}." if missing else "",
                       reason=f"refused by {sel.eq_id} ({sel.reason}): {', '.join(codes)}; "
@@ -192,6 +208,7 @@ def answer(target: str | None, inputs: list[ExtractedInput], ctx: dict,
     used = {a: None if getattr(spec.assumptions, a) == "unknown" else getattr(spec.assumptions, a)
             for a in OPEN_AXES}
     assumed = [f"assumed {text}" for text in sel.assumed_axes.values()] + \
+              [f"assumed {text}" for text in out.validation.assumed_situation.values()] + \
               [f"assumed {a['symbol']} = {a['value']:g} ({a['source']})" for a in sel.assumed_inputs]
     return Parsed(out.value, out.unit, sel.eq_id, used["flow_regime"], used["pressure_reference"],
                   sel.assumed_inputs, [c.message for c in out.validation.cautions], "",

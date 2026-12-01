@@ -61,10 +61,14 @@ def test_solve_asks_or_declares_when_the_question_leaves_something_open():
     declared = T.solve(it["target"], inputs_of(it), it["gold_context"], "declare")
     assert declared["status"] == "computed"
     assert (declared["flow_regime"], declared["pressure_reference"]) == ("steady_state", "boundary")
-    assert set(declared["assumed_situation"]) == {"flow_regime", "pressure_reference"}
+    # the declared defaults chose the equation; the scope premises filled what the question left open
+    assert set(declared["assumed_situation"]) == {"flow_regime", "pressure_reference", "phase", "geometry"}
     assert all("EHE 1994" in text for text in declared["assumed_situation"].values())
-    stated = T.solve("J", WELL, STEADY, "declare")  # nothing left open: nothing is assumed
+    full = {**STEADY, "phase": "single_phase_oil", "geometry": "radial"}
+    stated = T.solve("J", WELL, full, "declare")  # nothing left open: nothing is assumed
     assert stated["status"] == "computed" and not stated["assumed_situation"] and not stated["assumed_inputs"]
+    premised = T.solve("J", WELL, STEADY, "ask")  # phase and geometry open: read as the scope, and said
+    assert premised["status"] == "computed" and set(premised["assumed_situation"]) == {"phase", "geometry"}
 
 
 def test_a_refusal_carries_its_failure_code_and_no_value():
