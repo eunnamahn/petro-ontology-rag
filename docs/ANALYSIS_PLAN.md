@@ -520,8 +520,8 @@ Consequences:
 1. The Bo results of 10.1a used separator-stage inputs for rows 1-247 of the Africa sheet, where
    the correlations expect total Rs, and counted the same oils several times. Those results are
    to be read with that in mind; the row counts and intervals overstate the evidence.
-2. **Proposed (to be approved by the author before any correlation is evaluated on the
-   bubble-point values):** for both Bo and Pb, the unit is one oil. From the Africa sheet only rows
+2. **Approved by the author on 1 Dec 2026, before any correlation was evaluated on the
+   bubble-point values:** for both Bo and Pb, the unit is one oil. From the Africa sheet only rows
    248-339 (Table C-3) enter the primary analysis; rows 1-247 are reported as a separate
    sensitivity analysis. Resampling for intervals is by source study and, inside a study, by oil.
    This changes 10.1b's data definition after the values were transcribed but before any analysis,
@@ -558,6 +558,7 @@ coverage; the data used to set the error model are not used to score it.
 | 1 Dec 2026 | 10.1b, Data: theses transcribed by Claude and checked by the author on a seeded 10% (was: transcribed by the author); approved by the author | as the row above; no bubble-point value |
 | 1 Dec 2026 | Section 10.1c added: composition of the Africa and Alaska sheets; proposal to analyse one row per oil | bubble-point values of the two theses transcribed and matched to the collection; no correlation evaluated on them |
 | 1 Dec 2026 | 10.1b, Data: the seeded 10% check replaced by a check of every transcribed bubble-point value (check column of Table C-1, or the author for the 116 values without one); approved by the author | bubble-point values transcribed; no correlation evaluated on them |
+| 1 Dec 2026 | 10.1c, consequence 2 (one row per oil; Africa rows 248-339 primary) approved by the author | bubble-point values transcribed; no correlation evaluated on them |
 
 Faults found on the development set, which motivated this version:
 
