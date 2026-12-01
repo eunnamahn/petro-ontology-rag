@@ -453,9 +453,12 @@ value in them had been read.
   transcribed by Claude from the page images; SPE papers are transcribed by the author by hand, as
   SPE works are not given to AI tools. A transcribed row is matched to a row of the collection on
   the other columns (Rs, oil and gas gravity, temperature, Bo); a row that does not match within
-  rounding is left out and counted. The author checks a seeded 10% of the rows transcribed by
-  Claude against the original page, which gives the transcription error rate; if it exceeds 1% of
-  checked values, every row of that source is checked.
+  rounding is left out and counted. Every bubble-point value transcribed by Claude is checked:
+  either by a check column of the source table (Labedi Table C-1 prints Pb times separator gas
+  gravity) or by the author against the original page (Labedi Table C-3 and Owolabi Tables 2 and 9,
+  116 values). The other columns are checked by the match to the collection; values that differ
+  from it or cannot be read are listed and checked by the author. The paper reports the number of
+  values corrected by these checks.
 - **Cleaning and split.** As in section 10.1: identical rows kept once; the Pakistan sheet
   reported separately; the same seeded 20% design subset, stratified by sheet, for writing the
   code; the 80% subset analysed once, after the tag.
@@ -554,6 +557,7 @@ coverage; the data used to set the error model are not used to score it.
 | 1 Dec 2026 | Section 10.1b fixed without changes, approved by the author | Bo errors of five correlations on all 892 rows; table locations in the two theses; no bubble-point value |
 | 1 Dec 2026 | 10.1b, Data: theses transcribed by Claude and checked by the author on a seeded 10% (was: transcribed by the author); approved by the author | as the row above; no bubble-point value |
 | 1 Dec 2026 | Section 10.1c added: composition of the Africa and Alaska sheets; proposal to analyse one row per oil | bubble-point values of the two theses transcribed and matched to the collection; no correlation evaluated on them |
+| 1 Dec 2026 | 10.1b, Data: the seeded 10% check replaced by a check of every transcribed bubble-point value (check column of Table C-1, or the author for the 116 values without one); approved by the author | bubble-point values transcribed; no correlation evaluated on them |
 
 Faults found on the development set, which motivated this version:
 
