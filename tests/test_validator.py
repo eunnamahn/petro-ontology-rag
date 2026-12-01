@@ -4,6 +4,7 @@ import pytest
 
 from petropi.physics.catalog import CATALOG
 from petropi.physics.executor import run as _run
+from petropi.physics.validator import _half_step
 from petropi.physics.validator import validate as _validate
 from petropi.schemas import ExtractedInput, FailureCode, QueryContext
 
@@ -96,14 +97,67 @@ def test_an_unstated_situation_is_reported_only_when_nothing_stated_failed():
     assert codes(vr) == {FailureCode.MISSING_VAR}  # what to ask for first, not a second reason
 
 
-def test_two_different_values_for_one_quantity_are_refused():
-    vr = validate(SS, inputs() + [ExtractedInput(symbol="k", value=80, unit="md")])
-    assert not vr.passed and codes(vr) == {FailureCode.CONFLICTING_INPUT}
-    assert "50 md, 80 md" in vr.failures[0].message
+@pytest.mark.parametrize("symbol,value,unit,shown", [
+    ("k", 80, "md", "50 md, 80 md"),
+    ("k", 52, "md", "50 md, 52 md"),          # the same unit: 49.5 to 50.5 does not reach 51.5
+    ("k", 0.08, "darcy", "50 md, 0.08 darcy"),  # 75 to 85 md
+    ("h", 30, "psi", "30 ft, 30 psi"),        # another kind of unit cannot restate a thickness
+])
+def test_two_different_values_for_one_quantity_are_refused(symbol, value, unit, shown):
+    vr = validate(SS, inputs() + [ExtractedInput(symbol=symbol, value=value, unit=unit)])
+    assert not vr.passed and FailureCode.CONFLICTING_INPUT in codes(vr)
+    conflict = next(f for f in vr.failures if f.code == FailureCode.CONFLICTING_INPUT)
+    assert conflict.symbol == symbol and shown in conflict.message
 
 
-def test_the_same_value_in_another_unit_is_not_a_conflict():
-    assert validate(SS, inputs() + [ExtractedInput(symbol="h", value=9.144, unit="m")]).passed
+@pytest.mark.parametrize("symbol,value,unit,used", [
+    ("h", 9.144, "m", 30.0),    # the same thickness in metres
+    ("h", 9, "m", 30.0),        # one digit: 8.5 to 9.5 m contains 30 ft, and 30 ft is the sharper statement
+    ("k", 0.05, "darcy", 50.0),
+    ("k", 50.4, "md", 50.4),    # one more digit of the same value: the sharper statement is used
+    ("k", 50, "md", 50.0),      # said twice
+])
+def test_a_value_restated_within_rounding_is_one_value(symbol, value, unit, used):
+    vr = validate(SS, inputs() + [ExtractedInput(symbol=symbol, value=value, unit=unit)])
+    assert vr.passed, vr.failures
+    assert vr.converted[symbol] == pytest.approx(used, rel=1e-9)
+    restated = (value, unit) != FIELD[symbol]
+    assert any(f"{symbol} is stated more than once" in line for line in vr.conversion_log) == restated
+
+
+def test_a_pressure_restated_in_another_unit_is_one_value_and_the_sharper_statement_is_used():
+    rate = [ExtractedInput(symbol="J", value=0.7, unit="STB/day/psi"),
+            ExtractedInput(symbol="pe", value=3000, unit="psi"),
+            ExtractedInput(symbol="pe", value=20.7, unit="MPa"),  # 20.65 to 20.75 MPa contains 3000 psi
+            ExtractedInput(symbol="pwf", value=2200, unit="psi")]
+    out = run("EQ_RATE_FROM_PI", rate)
+    assert out.status == "computed" and out.value == pytest.approx(560.0)
+    assert out.validation.converted["pe"] == 3000.0
+    assert "3000 psi is used" in " ".join(out.log)
+
+
+def test_a_pressure_restated_on_another_basis_is_not_compared():
+    rate = [ExtractedInput(symbol="J", value=0.7, unit="STB/day/psi"),
+            ExtractedInput(symbol="pe", value=3000, unit="psia"),
+            ExtractedInput(symbol="pe", value=2985.3, unit="psig"),  # equal only for one atmospheric pressure
+            ExtractedInput(symbol="pwf", value=2200, unit="psia")]
+    out = run("EQ_RATE_FROM_PI", rate)
+    assert out.status == "abstained"
+    assert [(f.code, f.symbol) for f in out.validation.failures] == [(FailureCode.UNIT_MISMATCH, "pe")]
+    assert "gauge and absolute" in out.validation.failures[0].message
+
+
+@pytest.mark.parametrize("value,half", [(20.7, 0.05), (3000, 0.5), (9.144, 0.0005), (1e-05, 5e-06),
+                                        (0.0012, 5e-05)])
+def test_a_number_stands_for_the_interval_of_its_last_written_digit(value, half):
+    assert _half_step(value) == pytest.approx(half)
+
+
+def test_a_bubble_point_with_no_pressure_to_compare_decides_nothing_about_the_phase():
+    ctx = QueryContext(flow_regime="steady_state", pressure_reference="boundary")
+    vr = validate(SS, inputs() + [ExtractedInput(symbol="Pb", value=2400, unit="psi")], ctx)
+    assert vr.passed and "phase" in vr.assumed_situation  # read as the scope and said, not "derived"
+    assert not any("derived from Pb" in line for line in vr.conversion_log)
 
 
 def test_all_failures_reported_at_once():

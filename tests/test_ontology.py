@@ -57,6 +57,14 @@ def test_shacl_catches_a_default_that_sets_nothing():
     assert not ok and "either one variable with a value or one situation" in report
 
 
+def test_shacl_catches_a_scope_premise_that_is_not_a_situation():
+    from rdflib import Literal
+    broken = OntologyStore()
+    broken.graph.add((PETRO.DEFAULT_NO_SKIN, PETRO.scopePremise, Literal(True)))  # a value, not a situation
+    ok, report = validate_ontology(broken)
+    assert not ok and "A scope premise is a situation" in report
+
+
 def test_no_source_is_called_verified_before_a_person_has_checked_it(store):
     """Every page so far was read by an AI tool; "verified" is kept for a person's confirmation
     (benchmark/label_rules.md, section 6). Change this test in the commit that records that check."""

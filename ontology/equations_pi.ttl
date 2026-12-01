@@ -134,12 +134,12 @@ petro:J a petro:Variable, owl:NamedIndividual ;
     skos:altLabel "PI"@en, "J"@en, "생산성 지수"@ko, "생산성지수"@ko .
 
 petro:SRC_EHE1994_EQ2_1 a petro:Source ;
-    rdfs:label "EHE 1994, Sec. 2-2, Eq. (2-1), p. 17: Darcy's law in radial coordinates"@en ;
+    rdfs:label "EHE 1994, Eq. (2-1), p. 17: Darcy's law in radial coordinates"@en ;
     dcterms:isPartOf petro:SRC_EHE1994 ; petro:equationNumber "2-1" ; petro:page 17 ;
     petro:verificationStatus "tool_read" .
 
 petro:SRC_EHE1994_SEC3_1 a petro:Source ;
-    rdfs:label "EHE 1994, Sec. 3-1, p. 41: the single-phase relationships hold above the bubble point"@en ;
+    rdfs:label "EHE 1994, Sec. 3-1, p. 41: the relationships of Chapter 2 are for single-phase oil"@en ;
     dcterms:isPartOf petro:SRC_EHE1994 ; petro:page 41 ;
     petro:verificationStatus "tool_read" .
 

@@ -56,6 +56,16 @@ petro:DefaultAssumptionShape a sh:NodeShape ;
     sh:property [ sh:path rdfs:label ; sh:uniqueLang true ; sh:minCount 2 ] ;
     sh:property [ sh:path petro:defaultForVariable ; sh:class petro:Variable ; sh:maxCount 1 ] ;
     sh:property [ sh:path petro:defaultValue ; sh:maxCount 1 ] ;
+    sh:property [ sh:path petro:scopePremise ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+    sh:sparql [
+        sh:message "A scope premise is a situation, not a value: it must name a default situation." ;
+        sh:prefixes petro: ;
+        sh:select """
+            SELECT $this WHERE {
+                $this petro:scopePremise true .
+                FILTER NOT EXISTS { $this petro:defaultSituation ?sit }
+            }""" ;
+    ] ;
     sh:sparql [
         sh:message "Default assumption must set either one variable with a value or one situation." ;
         sh:prefixes petro: ;

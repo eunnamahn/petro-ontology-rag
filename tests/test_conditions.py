@@ -4,8 +4,9 @@ formula cards that B3 reads state the same table as sentences."""
 import pytest
 
 from petropi.baselines.retrieval import load_corpus
-from petropi.physics.catalog import CATALOG
+from petropi.physics.catalog import CATALOG, PREMISES
 from petropi.physics.conditions import (
+    ONE_VALUE,
     PHYSICAL,
     SAME_BASIS,
     SITUATION,
@@ -41,6 +42,33 @@ def test_card_states_every_condition_that_p_checks(eq_id):
         assert (check.text in card) if check.text else (f"({check.symbol})" in positive)
     stated = next(ln for ln in card.splitlines() if ln.startswith("- Every input is stated"))
     assert all(f"({v.symbol})" in stated for v in spec.variables if v.required)
+    assert ONE_VALUE in card  # two values for one quantity are refused
+    for axis, value in spec.assumptions.model_dump().items():  # what P does when the axis is not stated
+        if value != "unknown":
+            words = axis.replace("_", " ")
+            read_as = f"A question that does not state the {words} is read as"
+            must_state = f"The {words} has to be stated in the question"
+            assert (read_as in card) == ((axis, value) in PREMISES)
+            assert (must_state in card) == ((axis, value) not in PREMISES)
+
+
+@pytest.mark.parametrize("eq_id", sorted(CATALOG))
+def test_p_does_what_the_card_says_about_a_situation_the_question_leaves_open(eq_id):
+    """The sentences above are not decoration: with every input stated and no situation stated, P
+    reads the premise axes as the scope and says so, and fails on every other required axis."""
+    spec = CATALOG[eq_id]
+    values = {"k": (50, "md"), "h": (30, "ft"), "mu": (1.2, "cP"), "Bo": (1.25, "RB/STB"),
+              "re": (1000, "ft"), "rw": (0.354, "ft"), "S": (2, ""), "q": (800, "STB/day"),
+              "J": (1.8, "STB/day/psi"), "pe": (3200, "psi"), "pwf": (1900, "psi")}
+    given = [ExtractedInput(symbol=v.symbol, value=values[v.symbol][0], unit=values[v.symbol][1])
+             for v in spec.variables]
+    vr = validate(spec, given)
+    required = {a: v for a, v in spec.assumptions.model_dump().items() if v != "unknown"}
+    assert set(vr.assumed_situation) == {a for a, v in required.items() if (a, v) in PREMISES}
+    unstated = {f.symbol for f in vr.failures}
+    assert unstated == {a for a, v in required.items() if (a, v) not in PREMISES}
+    assert {f.code for f in vr.failures} <= {FailureCode.SITUATION_NOT_STATED}
+    assert vr.passed == (not unstated)
 
 
 def test_checks_reach_the_equations_whose_inputs_they_concern():

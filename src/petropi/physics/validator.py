@@ -23,16 +23,21 @@ A check that cannot be made fails; it never passes by default. In particular:
   apply a declared default first.
 - a bubble-point pressure, or a pressure compared with it, whose unit cannot be read leaves the
   phase undecided, so the phase requirement fails instead of being skipped.
+- a bubble-point pressure with no stated pressure to compare it with decides nothing about the phase.
 - two different values for the same quantity are a contradiction (rule S4), not "use the last one".
+  A value restated in another unit, or with fewer digits, is the same value: two statements agree
+  when their rounding intervals overlap (20.7 MPa is 20.65 to 20.75 MPa, which contains 3000 psi),
+  and the statement with the narrowest interval is the one used.
 """
 
 from __future__ import annotations
 
 import math
+from decimal import Decimal
 
 from petropi.physics.catalog import PREMISES
 from petropi.physics.conditions import PHYSICAL, PRESSURES
-from petropi.physics.units import pressure_reference, to_canonical
+from petropi.physics.units import parse_quantity, pressure_reference, to_canonical
 from petropi.schemas import (
     Caution,
     EquationSpec,
@@ -55,8 +60,9 @@ UNDECIDED = "undecided"
 
 def _derived_phase(by_sym: dict[str, ExtractedInput]) -> str | None:
     """A pressure below the bubble point means gas comes out of solution: two-phase flow.
-    UNDECIDED: Pb is stated but a unit cannot be read, so the comparison cannot be made."""
-    if "Pb" not in by_sym:
+    None: no bubble point, or no pressure to compare it with, so nothing is derived.
+    UNDECIDED: there is a comparison to make, but a unit cannot be read."""
+    if "Pb" not in by_sym or not any(s in by_sym for s in ("pwf", "pe")):
         return None
     try:
         pb = to_canonical(by_sym["Pb"].value, by_sym["Pb"].unit, "psi")
@@ -67,26 +73,62 @@ def _derived_phase(by_sym: dict[str, ExtractedInput]) -> str | None:
     return "two_phase" if below else "single_phase_oil"
 
 
-def _conflicts(inputs: list[ExtractedInput]) -> list[Failure]:
-    """Rule S4: the same quantity stated twice with different values. Equal values are not a conflict,
-    also when they are written in different units of the same kind."""
-    out: list[Failure] = []
-    by: dict[str, list[ExtractedInput]] = {}
+def _half_step(value: float) -> float:
+    """Half of the last decimal place a value is written to: 20.7 stands for 20.65 to 20.75, and 3000
+    for 2999.5 to 3000.5. A number is read as exact to its last written digit, which is the narrow
+    reading: it reports a conflict sooner."""
+    if not math.isfinite(value):
+        return math.nan
+    if float(value).is_integer():
+        return 0.5
+    return 0.5 * 10.0 ** Decimal(repr(float(value))).as_tuple().exponent
+
+
+def _one_value(inputs: list[ExtractedInput]) -> tuple[list[ExtractedInput], list[Failure], list[str]]:
+    """Rule S4 for quantities: a quantity stated twice has to be stated consistently.
+
+    Returns the inputs with one statement per quantity, the conflicts, and a log line for every
+    quantity that was restated consistently. Statements agree when their rounding intervals, in a
+    common unit, overlap; the one with the narrowest interval is kept. Pressures restated on
+    different bases (gauge and absolute) are not compared: that needs an atmospheric pressure the
+    question does not give, and it is refused like any other mix of the two bases."""
+    groups: dict[str, list[ExtractedInput]] = {}
     for i in inputs:
-        by.setdefault(i.symbol, []).append(i)
-    for sym, group in sorted(by.items()):
-        if len(group) < 2:
+        groups.setdefault(i.symbol, []).append(i)
+    kept: list[ExtractedInput] = []
+    failures: list[Failure] = []
+    log: list[str] = []
+    for sym, group in groups.items():
+        if len(group) == 1:
+            kept.append(group[0])
+            continue
+        shown = ", ".join(f"{g.value:g} {g.unit}".strip() for g in group)
+        bases = {pressure_reference(g.unit) for g in group} - {"unspecified"}
+        if sym in PRESSURES and len(bases) > 1:
+            kept.append(group[0])
+            failures.append(Failure(code=FailureCode.UNIT_MISMATCH, symbol=sym,
+                                    message=f"{sym} is stated on gauge and absolute bases ({shown})"))
             continue
         try:
-            ref = group[0].unit
-            vals = [to_canonical(g.value, g.unit, ref) if ref.strip() else g.value for g in group]
-        except Exception:
-            vals = [g.value for g in group] if len({g.unit for g in group}) == 1 else [math.nan]
-        if any(not math.isclose(v, vals[0], rel_tol=1e-6, abs_tol=1e-12) for v in vals):
-            shown = ", ".join(f"{g.value:g} {g.unit}".strip() for g in group)
-            out.append(Failure(code=FailureCode.CONFLICTING_INPUT, symbol=sym,
-                               message=f"{sym} is stated with different values ({shown})"))
-    return out
+            common = parse_quantity(1.0, group[0].unit).units
+            spans = [sorted(float(parse_quantity(g.value + d, g.unit).to(common).magnitude)
+                            for d in (-_half_step(g.value), _half_step(g.value))) for g in group]
+            agree = all(math.isfinite(x) for span in spans for x in span) \
+                and max(lo for lo, _ in spans) <= min(hi for _, hi in spans)
+        except Exception:  # a unit that cannot be read or compared: only identical statements agree
+            spans, agree = [], len({(g.value, g.unit.strip()) for g in group}) == 1
+        if not agree:
+            kept.append(group[0])
+            failures.append(Failure(code=FailureCode.CONFLICTING_INPUT, symbol=sym,
+                                    message=f"{sym} is stated with different values ({shown})"))
+            continue
+        best = min(range(len(group)), key=lambda n: spans[n][1] - spans[n][0]) if spans else 0
+        kept.append(group[best])
+        if len({(g.value, g.unit.strip()) for g in group}) > 1:
+            used = f"{group[best].value:g} {group[best].unit}".strip()
+            log.append(f"{sym} is stated more than once ({shown}): the values agree within rounding, "
+                       f"and {used} is used")
+    return kept, failures, log
 
 
 def _assumption_checks(spec: EquationSpec, ctx: QueryContext, derived: str | None = None) -> list[Failure]:
@@ -107,14 +149,14 @@ def _assumption_checks(spec: EquationSpec, ctx: QueryContext, derived: str | Non
 def validate(spec: EquationSpec, inputs: list[ExtractedInput],
              ctx: QueryContext | None = None) -> ValidationResult:
     ctx = ctx or QueryContext()
+    stated = inputs  # every statement, also a repeated one: each has to be a number
+    inputs, failures, log = _one_value(inputs)
     by_sym = {i.symbol: i for i in inputs}
-    failures: list[Failure] = _conflicts(inputs)
     cautions: list[Caution] = []
     converted: dict[str, float] = {}
-    log: list[str] = []
 
     # 0. every stated value is a number, whether or not this equation uses it
-    not_finite = sorted({i.symbol for i in inputs if not math.isfinite(i.value)})
+    not_finite = sorted({i.symbol for i in stated if not math.isfinite(i.value)})
     failures += [Failure(code=FailureCode.NONPHYSICAL, symbol=s, message=f"{s} is not a finite number")
                  for s in not_finite]
 

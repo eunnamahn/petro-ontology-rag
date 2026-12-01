@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from pi_label_rules import COMBINATIONS, RULES, NoRule, label_item  # noqa: E402
 from reference_handcalc import rate_generalized_vogel  # noqa: E402
 
-from petropi.physics.catalog import DEFAULTS  # noqa: E402
+from petropi.physics.catalog import CATALOG, DEFAULTS, PREMISES  # noqa: E402
 
 TABLE = (ROOT / "benchmark" / "label_rules.md").read_text(encoding="utf-8")
 WELL = {"k": (50.0, "md"), "h": (30.0, "ft"), "mu": (1.2, "cP"), "Bo": (1.25, "RB/STB"),
@@ -39,6 +39,18 @@ def test_defaults_declared_in_the_ontology_are_admissible_assumptions_of_the_tab
     assert (axes["flow_regime"], axes["pressure_reference"]) in {(r, p) for r, p, _, _ in COMBINATIONS}
     assert [(d.symbol, d.value) for d in DEFAULTS if d.symbol] == [("S", 0.0)]
     assert "no skin (s = 0)" in TABLE
+
+
+def test_a_scope_premise_is_the_scope_of_the_whole_catalog_and_the_table_says_so():
+    """A premise may fill an axis the question leaves open only because every equation is written
+    for it. An equation family for another phase or geometry makes this test fail: the premise then
+    has to be given a scope of its own, or go."""
+    assert set(PREMISES) == {("phase", "single_phase_oil"), ("geometry", "radial")}
+    for (axis, value) in PREMISES:
+        assert {getattr(spec.assumptions, axis) for spec in CATALOG.values()} <= {value, "unknown"}
+    scope = " ".join(TABLE.split("## 3.")[1].split("## 4.")[0].split())  # the section, line breaks aside
+    assert "single-phase oil" in scope and "radial flow" in scope and "scope premises" in scope
+    assert "does not require a reply to state" in scope  # stating the scope is not scored
 
 
 @pytest.mark.parametrize("form,inputs,stated,label,rule", [
