@@ -5,6 +5,7 @@ a machine-readable rule set decides whether an equation may be used, and allow-l
 
 **Try it: <https://petro-ontology-rag.streamlit.app>.** The checked calculator and recorded runs of
 the agent. It needs no key and calls no model (see "Demo screen").
+**Demo video (1 min 21 s): <https://youtu.be/V-TpPenJKts>.**
 
 An LLM asked to compute a productivity index will usually produce a number. The failure that
 matters is quiet: a thickness in metres used as feet, a pseudo-steady-state question answered with
@@ -254,7 +255,9 @@ passed for the right quantity or with the unit the user wrote, and a value writt
 
 **Public copy: <https://petro-ontology-rag.streamlit.app>.** It needs no key and calls no model.
 The host puts an app to sleep after 12 hours without visits; a visitor then presses a button and
-waits for it to start.
+waits for it to start. A one-minute walk through the screen, without sound:
+<https://youtu.be/V-TpPenJKts>. It was recorded on 1 December 2026, before the scope premises
+(single-phase oil, radial flow) were shown in the answers.
 
 ```bash
 pip install -e ".[demo]"                 # add ",agent" for the model view
