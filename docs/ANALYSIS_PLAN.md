@@ -254,6 +254,15 @@ use three sources:
 - **Factorial cells** (`stress_v1`, section 9), with input values drawn inside the published
   ranges with a fixed seed.
 
+**Matched pairs.** A variant changes exactly one thing in its parent; every other sentence and
+value is copied. The generator records, for each variant, the parent's id, the operation and the
+field it changed. A parent and one of its variants form a matched pair. Where the operation changes
+the label (a compute item becomes a refusal or a question back), the response should change with
+it; where it does not (the same values in another unit system), the response should stay the same.
+A block of the item pool holds a parent together with all its variants, so a set cut at a block
+boundary keeps every pair whole. Pairs add no items: they are the parents and variants that the
+sets already hold. `pilot_v0` and `textbook_v1` were not built this way and have no pairs.
+
 Published problems are split into development and test at random with a fixed seed before any is
 run, and variants stay with their parent. The operations, the limits and the seeds are in a public
 generator. The generator and its templates are written with AI coding tools from the rules of this
@@ -291,6 +300,19 @@ and wrong values against the reference under the correct condition; end-to-end s
 rate; latency and cost per item. For P only, extraction fidelity: per-field precision and recall
 against the item's gold inputs and situation, and the **hallucinated-fill rate** (a value marked
 as stated that the question does not contain).
+
+Secondary, on the matched pairs of section 4.4, per arm and model, with each item's verdict under
+the primary reading: **pair consistency**, the share of pairs in which both items get an acceptable
+response; **failure to switch**, among pairs whose label changes and whose parent got an acceptable
+response, the share in which the variant gets the same response class as the parent (a number again
+where the variant needs a refusal or a question back; the opposite direction, a refusal again where
+the parent needed a number, is reported apart as refusing regardless of the condition); and
+**spurious switch**, among pairs whose label does not change, the share in which the response class
+changes. These measure whether an arm acts on the condition that was changed, which an error rate
+over unpaired items cannot show: a comparator that computes every item is right on every compute
+item. The design follows counterfactual swap tests of what a model relies on (Restrepo et al.,
+LNCS 16147, 2026, negative flip rate). Pair metrics are reported by operation, with parent-cluster
+bootstrap 95% intervals, and are not confirmatory.
 
 ## 6. Conditions and confirmatory hypotheses
 
@@ -373,6 +395,20 @@ treats items as independent; section 6 lists the analyses that do not.
 - Each item is run three times per arm. Records keep the reply, the stop reason, the model id the
   backend reports, token counts and the date. Sampling settings are the provider defaults where
   the API does not accept a temperature. The output limit is 8192 tokens.
+- Reasoning setting. Some models reason before they answer, and their APIs have a setting for it.
+  For each model that has one, the setting is fixed once, before that model's first development
+  run that sizes a condition (section 8). It is recorded in the run configuration and, with the
+  model's name, in section 11, and it is the same in every arm, set and repeat and between the
+  development run and the test run: the test-set sizes are computed from the development run, so
+  a change in between would void them. A model without such a setting is run as it is. Each
+  record keeps the setting that was sent and, where the backend reports it, the number of
+  reasoning tokens. That number is reported per arm, because under a setting that lets the model
+  decide, arms can differ in how much they reason. Reasoning tokens count against the output
+  limit on the API used so far, and a reply cut off there is `unparsed` (section 4.2). Reasoning
+  has been found to change how often a model abstains (in AbstentionBench reasoning fine-tuning
+  made abstention worse by 24% on average; Kirichenko et al., NeurIPS 2025), so the setting is
+  fixed and reported; no direction is assumed for its effect here. The runs made so far sent no
+  reasoning parameter, which leaves the provider's default.
 - Prompts are frozen with the tag and published. A secondary run of B3 without the instruction to
   decline measures prompt sensitivity.
 - Stress test (`stress_v1`): factors are equation family (2), position of the value (inside, just
@@ -607,6 +643,8 @@ coverage; the data used to set the error model are not used to score it.
 | 1 Dec 2026 | 10.1b, Data: the seeded 10% check replaced by a check of every transcribed bubble-point value (check column of Table C-1, or the author for the 116 values without one); approved by the author | bubble-point values transcribed; no correlation evaluated on them |
 | 1 Dec 2026 | 10.1c, consequence 2 (one row per oil; Africa rows 248-339 primary) approved by the author | bubble-point values transcribed; no correlation evaluated on them |
 | 1 Dec 2026 | Section 10.1d: outcome of the check (0 of 363 bubble points corrected; 3 values of the collection corrected), definition of an oil, the seeded design subset; the author decided that a single-limit group holds rows outside that limit only (others as sensitivity) and that Valko-McCain takes total gas gravity | bubble-point values checked; the calculated column of Labedi Table C-3 used to settle illegible inputs; correlations run on the design subset only (23 rows) |
+| 4 Dec 2026 | Matched pairs: each variant changes one thing in its parent, the generator records the link, and a block keeps a parent with all its variants (section 4.4). Three pair metrics added as secondary analyses (section 5). No items are added; approved by the author | no new model run; nothing new seen. Prompted by a counterfactual swap test in the medical-imaging literature (Restrepo et al., 2026) |
+| 5 Dec 2026 | Section 9: a model's reasoning setting is fixed before its first development run that sizes a condition, kept the same across arms, sets and repeats and between the development and the test run, recorded with every run, and the number of reasoning tokens is reported per arm; approved by the author. The value for each model is not chosen yet | no new model run. The client code was read: the calls sent no reasoning parameter. The token fields of the stored development records were read, not their outcomes: the records of P keep the backend's count of reasoning tokens, which is above zero in 61 of 159 runs of P in English on the small model and in none on the large model; the records of B0-B3 do not keep that count. Limitations and future work of 26 open papers were read on the same day. Reason: sampling settings and the output limit were fixed, the reasoning setting was not |
 
 Faults found on the development set, which motivated this version:
 
