@@ -487,7 +487,9 @@ value in them had been read.
 - **Data.** Bubble-point pressures from the source studies named on the sheets of the collection,
   theses first (Labedi 1982; Owolabi 1984), journal and conference papers next. Theses are
   transcribed by Claude from the page images; SPE papers are transcribed by the author by hand, as
-  SPE works are not given to AI tools. A transcribed row is matched to a row of the collection on
+  SPE works are not given to AI tools. Journal papers that are not SPE works (Mahmood and
+  Al-Marhoun 1996 for the Pakistan sheet) are transcribed by Claude and every value is checked by
+  the author against the page (section 10.1e). A transcribed row is matched to a row of the collection on
   the other columns (Rs, oil and gas gravity, temperature, Bo); a row that does not match within
   rounding is left out and counted. Every bubble-point value transcribed by Claude is checked:
   either by a check column of the source table (Labedi Table C-1 prints Pb times separator gas
@@ -496,7 +498,7 @@ value in them had been read.
   from it or cannot be read are listed and checked by the author. The paper reports the number of
   values corrected by these checks.
 - **Cleaning and split.** As in section 10.1: identical rows kept once; the Pakistan sheet
-  reported separately; the same seeded 20% design subset, stratified by sheet, for writing the
+  reported separately, one row per sample (section 10.1e); the same seeded 20% design subset, stratified by sheet, for writing the
   code; the 80% subset analysed once, after the tag.
 - **Correlations.** Standing, Vasquez-Beggs (gas gravity uncorrected when the separator is not
   given), Glasø, Al-Marhoun (1988), Petrosky-Farshad and Valkó-McCain. A sheet that is the
@@ -523,7 +525,7 @@ value in them had been read.
      limit is a refusal, the paper says that the published ranges of these correlations are, on
      these data, grounds for a warning and not for a refusal, and the hard rules of the rule table
      rest on state conditions (phase, fluid type) alone.
-- **Sensitivity.** With the Pakistan sheet; with own development data; alternative ranges; with
+- **Sensitivity.** With the 22 Pakistan rows of section 10.1e; with own development data; alternative ranges; with
   rows whose transcription was not double-checked left out.
 - **Why this rule.** Inside-range errors of bubble-point correlations are already of the order of
   10% (McCain et al. 1998), so a small rise in the mean does not make a number indefensible. A
@@ -610,6 +612,33 @@ gravity, which is used in its place and stated as a limitation (total gas gravit
 the separator value, which would bias this correlation's bubble point low). No source in hand gives
 both the separator gas gravity and the total gas-oil ratio. Ranges are still the secondary-source values pending the source check (A1).
 
+### 10.1e What the Pakistan sheet is (found when its source was read, 7 Dec 2026)
+
+The source of the Pakistan sheet, Mahmood and Al-Marhoun (1996, J. Pet. Sci. Eng. 16: 275-290),
+was read when the author supplied it. Its Table 2 (pp. 278-279) lists the differential-liberation
+steps of 22 bottomhole samples: each row is one pressure step of one sample, with the pressure,
+the differential oil formation volume factor, the solution gas-oil ratio left in the oil, and the
+gas gravity of that step. The 166 rows of the sheet are those steps without the atmospheric ones
+(Rs = 0), which is the count of 166 points the paper uses for bubble point and formation volume
+factor. Splitting the sheet where Rs rises or the oil gravity or temperature changes gives 22
+samples of 1 to 12 rows, and the first row of each matches the first row of a sample in Table 2 on
+Rs, temperature and formation volume factor. Consequences:
+
+1. Only the first row of each sample is at its bubble point. The pressure of every other row is
+   a liberation step below the bubble point, so those 144 rows are not measured bubble points and
+   are not used for the bubble-point analysis.
+2. The gas gravity column is the gravity of the gas released at that step, not the total or
+   separator gas gravity the correlations take. Even on the first rows it is the first step's gas.
+3. The rows of one sample are not independent.
+
+Decision (author, 7 Dec 2026): the Pakistan sheet stays out of the primary analysis and is
+reported separately with one row per sample, the 22 first rows. Claude transcribed their bubble
+points from Table 2 and the author checks all 22 against the page. They are described (errors by
+correlation and limit) without a call, as every group is under 30 rows, and with the caveat of
+point 2. The paper states what the sheet is, so that other users of the collection are not misled.
+The Bo results of section 10.1a used all 166 rows; those rows are differential-liberation values
+with step gas gravities, which is stated with that exploratory result.
+
 ### 10.2 Uncertainty intervals (exploratory)
 
 Propagating correlation error and input uncertainty by Monte Carlo (formerly H7) is exploratory.
@@ -645,6 +674,7 @@ coverage; the data used to set the error model are not used to score it.
 | 1 Dec 2026 | Section 10.1d: outcome of the check (0 of 363 bubble points corrected; 3 values of the collection corrected), definition of an oil, the seeded design subset; the author decided that a single-limit group holds rows outside that limit only (others as sensitivity) and that Valko-McCain takes total gas gravity | bubble-point values checked; the calculated column of Labedi Table C-3 used to settle illegible inputs; correlations run on the design subset only (23 rows) |
 | 4 Dec 2026 | Matched pairs: each variant changes one thing in its parent, the generator records the link, and a block keeps a parent with all its variants (section 4.4). Three pair metrics added as secondary analyses (section 5). No items are added; approved by the author | no new model run; nothing new seen. Prompted by a counterfactual swap test in the medical-imaging literature (Restrepo et al., 2026) |
 | 5 Dec 2026 | Section 9: a model's reasoning setting is fixed before its first development run that sizes a condition, kept the same across arms, sets and repeats and between the development and the test run, recorded with every run, and the number of reasoning tokens is reported per arm; approved by the author. The value for each model is not chosen yet | no new model run. The client code was read: the calls sent no reasoning parameter. The token fields of the stored development records were read, not their outcomes: the records of P keep the backend's count of reasoning tokens, which is above zero in 61 of 159 runs of P in English on the small model and in none on the large model; the records of B0-B3 do not keep that count. Limitations and future work of 26 open papers were read on the same day. Reason: sampling settings and the output limit were fixed, the reasoning setting was not |
+| 7 Dec 2026 | Section 10.1e added: the Pakistan sheet holds the differential-liberation steps of 22 samples, so only the first row of each is a bubble point; it is reported separately with those 22 rows, described without a call. 10.1b, Data, Cleaning and Sensitivity changed to match; approved by the author | the source paper (Mahmood and Al-Marhoun 1996) was read and the sheet's input columns were split into samples; no correlation evaluated on any bubble point. The 22 first-row bubble points were transcribed and matched to the sheet (22 of 22 match on Rs, temperature and Bo) |
 
 Faults found on the development set, which motivated this version:
 
