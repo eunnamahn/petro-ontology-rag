@@ -116,3 +116,15 @@ def test_a_single_limit_group_holds_rows_outside_that_limit_only():
     assert rep["limits"]["gg"]["n_outside"] == 1                      # primary: gg only
     assert rep["limits_with_other_limits_too"]["gg"]["n_outside"] == 2
     assert rep["limits"]["any"]["n_outside"] == 2
+
+
+def test_the_separate_sheet_is_described_without_a_call():
+    base = {"source": "s", "sheet": "Pakistan", "Pb": 2000.0}
+    recs = [{**base, "oil": "in", "T": 180, "Rs": 500, "API": 35, "gg": 0.85},
+            {**base, "oil": "gg", "T": 180, "Rs": 500, "API": 35, "gg": 1.30},
+            {**base, "oil": "both", "T": 180, "Rs": 15, "API": 35, "gg": 1.30}]
+    rep = M.describe(recs, names=("Petrosky-Farshad",))["Petrosky-Farshad"]
+    assert rep["n"] == 3 and rep["n_inside"] == 1
+    assert rep["outside"]["gg"]["n"] == 1                               # rows outside that limit only
+    assert rep["call"].startswith("none")
+    assert "limits" not in rep                                           # no refuse/warn call

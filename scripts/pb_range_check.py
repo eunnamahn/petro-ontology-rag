@@ -49,7 +49,7 @@ RANGES = {
 }
 # Sheets that are the correlation's own development data: left out of its primary analysis.
 OWN_DATA = {"Glaso": {"North Sea"}, "Al-Marhoun": {"Middle East (a)"}}
-SEPARATE = {"Pakistan"}           # plan 10.1: reported separately
+SEPARATE = {"Pakistan"}           # plan 10.1, 10.1e: reported separately, one row per sample
 
 # Values of the workbook that differ from the source table (checked against the page, and for
 # Labedi Table C-3 against the table's own calculated column). (sheet, row id, column): value.
@@ -304,6 +304,26 @@ def analyse(records, names=tuple(FUNCS)):
     return report
 
 
+def describe(records, names=tuple(FUNCS)):
+    """Plan 10.1e: the separately reported sheets, described without a call (every group there is
+    under MIN_GROUP rows). Per correlation: rows, non-physical values, median absolute relative error
+    inside every limit and outside each limit (rows outside that limit only)."""
+    def med(rows):
+        e = [r["abs_err"] for r in rows if r["abs_err"] is not None]
+        return median(e) if e else None
+    report = {}
+    for name in names:
+        rows = evaluate(records, name)
+        inside = [r for r in rows if not r["out"]]
+        report[name] = {"n": len(rows), "nonphysical": sum(not r["physical"] for r in rows),
+                        "median_all": med(rows), "n_inside": len(inside), "median_inside": med(inside),
+                        "outside": {k: {"n": len(g), "median": med(g)}
+                                    for k in RANGES[name]
+                                    for g in [[r for r in rows if r["out"] == [k]]]},
+                        "call": "none: described only (plan 10.1e)"}
+    return report
+
+
 def tag_exists(tag=TAG):
     root = Path(__file__).resolve().parents[1]
     done = subprocess.run(["git", "-C", str(root), "tag", "--list", tag], capture_output=True, text=True)
@@ -351,6 +371,10 @@ def main(argv=None):
     result = {"subset": a.subset, "seed": SEED, "ranges_status": "secondary sources, pending A1",
               "primary": analyse(select(records, split, a.subset, "primary")),
               "sensitivity_separator_tests": analyse(select(records, split, a.subset, "sensitivity"))}
+    if a.subset == "evaluation":
+        # Plan 10.1e: all rows of the separate sheets, read only after the tag like the evaluation subset.
+        result["separate_described"] = describe([r for r in records if r["sheet"] in SEPARATE
+                                                 and r["role"] == "primary"])
     (out / f"pb_range_{a.subset}.json").write_text(json.dumps(result, indent=1, default=str))
     for name, rep in result["primary"].items():
         calls = {k: v["call"] for k, v in rep["limits"].items()}
